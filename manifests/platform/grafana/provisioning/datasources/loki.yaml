@@ -1,0 +1,11 @@
+apiVersion: 1
+
+datasources:
+  - name: Truckmoov Loki
+    uid: truckmoov-loki
+    type: loki
+    access: proxy
+    url: ${TRUCKMOOV_GRAFANA_LOKI_URL}
+    editable: false
+    jsonData:
+      maxLines: 5000

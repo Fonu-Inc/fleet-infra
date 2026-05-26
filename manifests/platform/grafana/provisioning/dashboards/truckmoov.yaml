@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Truckmoov
+    orgId: 1
+    folder: Truckmoov
+    type: file
+    disableDeletion: false
+    editable: false
+    options:
+      path: /etc/grafana/dashboards

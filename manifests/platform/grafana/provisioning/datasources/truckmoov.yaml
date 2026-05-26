@@ -1,0 +1,21 @@
+apiVersion: 1
+
+datasources:
+  - name: Truckmoov Postgres
+    uid: truckmoov-postgres
+    type: postgres
+    access: proxy
+    url: ${TRUCKMOOV_GRAFANA_DS_HOST}
+    user: ${TRUCKMOOV_GRAFANA_DS_USER}
+    database: ${TRUCKMOOV_GRAFANA_DS_NAME}
+    isDefault: true
+    editable: false
+    jsonData:
+      connMaxLifetime: 14400
+      maxIdleConns: 25
+      maxOpenConns: 25
+      postgresVersion: 1600
+      sslmode: ${TRUCKMOOV_GRAFANA_DS_SSLMODE}
+      timescaledb: ${TRUCKMOOV_GRAFANA_DS_TIMESCALEDB}
+    secureJsonData:
+      password: ${TRUCKMOOV_GRAFANA_DS_PASSWORD}

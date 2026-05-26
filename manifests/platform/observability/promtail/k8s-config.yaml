@@ -1,0 +1,63 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /run/promtail/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: kubernetes-pods
+    kubernetes_sd_configs:
+      - role: pod
+    pipeline_stages:
+      - cri: {}
+      - match:
+          selector: '{namespace="truckmoov"}'
+          stages:
+            - regex:
+                expression: '"path"\s*:\s*"(?P<path>[^"]*)"'
+            - drop:
+                source: path
+                expression: "^/(health|healthz|ready|livez|readyz|dispatch/health|notify/health|tracking/health|fleet/health|auth/health)$"
+                drop_counter_reason: health_check
+      - match:
+          selector: '{namespace="truckmoov"}'
+          stages:
+            - json:
+                expressions:
+                  level: level
+                  service: service
+            - labels:
+                level:
+                service:
+    relabel_configs:
+      - action: replace
+        source_labels:
+          - __meta_kubernetes_namespace
+        target_label: namespace
+      - action: replace
+        source_labels:
+          - __meta_kubernetes_pod_name
+        target_label: pod
+      - action: replace
+        source_labels:
+          - __meta_kubernetes_pod_container_name
+        target_label: container
+      - action: replace
+        source_labels:
+          - __meta_kubernetes_pod_label_app
+        target_label: app
+      - action: replace
+        source_labels:
+          - __meta_kubernetes_pod_label_app
+        target_label: service_name
+      - action: replace
+        source_labels:
+          - __meta_kubernetes_pod_uid
+          - __meta_kubernetes_pod_container_name
+        separator: /
+        target_label: __path__
+        replacement: /var/log/pods/*$1/*.log
