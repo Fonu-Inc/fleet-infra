@@ -4,7 +4,6 @@ metadata:
   name: kong
   annotations:
     secrets.doppler.com/reload: "true"
-    reloader.stakater.com/auto: "true"
 spec:
   replicas: 2
   selector:
