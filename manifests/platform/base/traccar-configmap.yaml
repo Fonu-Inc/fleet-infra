@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: traccar-config
+data:
+  traccar.xml.tmpl: |
+    <?xml version='1.0' encoding='UTF-8'?>
+    <!DOCTYPE properties SYSTEM 'http://java.sun.com/dtd/properties.dtd'>
+    <properties>
+      <entry key='config.default'>./conf/default.xml</entry>
+
+      <entry key='database.driver'>org.postgresql.Driver</entry>
+      <entry key='database.url'>jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${TRACCAR_DB_NAME}</entry>
+      <entry key='database.user'>${POSTGRES_USER}</entry>
+      <entry key='database.password'>${POSTGRES_PASSWORD}</entry>
+    </properties>

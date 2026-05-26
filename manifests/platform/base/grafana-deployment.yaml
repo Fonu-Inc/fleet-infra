@@ -1,0 +1,190 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  annotations:
+    secrets.doppler.com/reload: "true"
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana-oss:11.2.0
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GF_SERVER_DOMAIN
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_DOMAIN
+                  optional: true
+            - name: GF_SERVER_ROOT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_ROOT_URL
+                  optional: true
+            - name: GF_SERVER_SERVE_FROM_SUB_PATH
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_SERVE_FROM_SUB_PATH
+                  optional: true
+            - name: GF_SERVER_ENFORCE_DOMAIN
+              value: "false"
+            - name: GF_SECURITY_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_ADMIN_USER
+                  optional: true
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_ADMIN_PASSWORD
+                  optional: true
+            - name: GF_SECURITY_ALLOW_EMBEDDING
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GF_SECURITY_ALLOW_EMBEDDING
+                  optional: true
+            - name: GF_SECURITY_CSRF_TRUSTED_ORIGINS
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GF_SECURITY_CSRF_TRUSTED_ORIGINS
+                  optional: true
+            - name: GF_SECURITY_CSRF_ADDITIONAL_HEADERS
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GF_SECURITY_CSRF_ADDITIONAL_HEADERS
+                  optional: true
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "false"
+            - name: GF_LOG_MODE
+              value: console
+            - name: GF_DATABASE_TYPE
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_DATABASE_TYPE
+                  optional: true
+            - name: GF_DATABASE_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_DATABASE_HOST
+                  optional: true
+            - name: GF_DATABASE_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_DATABASE_NAME
+                  optional: true
+            - name: GF_DATABASE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_DATABASE_USER
+                  optional: true
+            - name: GF_DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GRAFANA_DATABASE_PASSWORD
+                  optional: true
+            - name: TRUCKMOOV_GRAFANA_DS_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TRUCKMOOV_GRAFANA_DS_HOST
+                  optional: true
+            - name: TRUCKMOOV_GRAFANA_DS_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TRUCKMOOV_GRAFANA_DS_NAME
+                  optional: true
+            - name: TRUCKMOOV_GRAFANA_DS_USER
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TRUCKMOOV_GRAFANA_DS_USER
+                  optional: true
+            - name: TRUCKMOOV_GRAFANA_DS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TRUCKMOOV_GRAFANA_DS_PASSWORD
+                  optional: true
+            - name: TRUCKMOOV_GRAFANA_DS_SSLMODE
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TRUCKMOOV_GRAFANA_DS_SSLMODE
+                  optional: true
+            - name: TRUCKMOOV_GRAFANA_DS_TIMESCALEDB
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TRUCKMOOV_GRAFANA_DS_TIMESCALEDB
+                  optional: true
+            - name: TRUCKMOOV_GRAFANA_LOKI_URL
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TRUCKMOOV_GRAFANA_LOKI_URL
+                  optional: true
+          volumeMounts:
+            - name: grafana-data
+              mountPath: /var/lib/grafana
+            - name: grafana-datasources
+              mountPath: /etc/grafana/provisioning/datasources
+              readOnly: true
+            - name: grafana-dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+              readOnly: true
+            - name: grafana-dashboards
+              mountPath: /etc/grafana/dashboards
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+      volumes:
+        - name: grafana-data
+          persistentVolumeClaim:
+            claimName: grafana-data
+        - name: grafana-datasources
+          configMap:
+            name: grafana-provisioning-datasources
+        - name: grafana-dashboard-provider
+          configMap:
+            name: grafana-provisioning-dashboards
+        - name: grafana-dashboards
+          configMap:
+            name: grafana-dashboards

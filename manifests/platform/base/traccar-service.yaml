@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: traccar
+spec:
+  selector:
+    app: traccar
+  ports:
+    - name: web
+      port: 8082
+      targetPort: 8082

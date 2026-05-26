@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valhalla-deployment
+  labels:
+    app: valhalla
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: valhalla
+  template:
+    metadata:
+      labels:
+        app: valhalla
+    spec:
+      initContainers:
+        - name: nigeria-extract-init
+          image: curlimages/curl:8.7.1
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              cd /custom_files
+              if [ -f nigeria-latest.osm.pbf ]; then
+                echo "Nigeria extract already exists, skipping download"
+                exit 0
+              fi
+              curl -fsSL -o nigeria-latest.osm.pbf https://download.geofabrik.de/africa/nigeria-latest.osm.pbf
+          volumeMounts:
+            - name: valhalla-data
+              mountPath: /custom_files
+      containers:
+        - name: valhalla
+          image: ghcr.io/valhalla/valhalla-scripted:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: serve_tiles
+              value: "True"
+            - name: use_tiles_ignore_pbf
+              value: "False"
+            - name: tileset_name
+              value: nigeria-latest
+          ports:
+            - containerPort: 8002
+          volumeMounts:
+            - name: valhalla-data
+              mountPath: /custom_files
+          resources:
+            requests:
+              memory: 4Gi
+              cpu: 500m
+            limits:
+              memory: 32Gi
+      volumes:
+        - name: valhalla-data
+          persistentVolumeClaim:
+            claimName: valhalla-data

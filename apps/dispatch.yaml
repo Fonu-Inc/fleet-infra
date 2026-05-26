@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dispatch
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Fonu-Inc/truckmoov-gitops
+    targetRevision: main
+    path: manifests/dispatch
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: truckmoov
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

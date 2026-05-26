@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kong
+  labels:
+    truckmoov.env: dev
+    truckmoov.site: site-a
+spec:
+  template:
+    metadata:
+      labels:
+        truckmoov.env: dev
+        truckmoov.site: site-a
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: nats
+  labels:
+    truckmoov.env: dev
+    truckmoov.site: site-a
+spec:
+  template:
+    metadata:
+      labels:
+        truckmoov.env: dev
+        truckmoov.site: site-a
