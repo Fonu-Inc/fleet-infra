@@ -8,35 +8,35 @@ configMapGenerator:
     options:
       disableNameSuffixHash: true
     files:
-      - index.html=../docs/swagger/index.html
-      - nginx.conf=../docs/swagger/nginx.conf
+      - index.html=docs/swagger/index.html
+      - nginx.conf=docs/swagger/nginx.conf
   - name: grafana-provisioning-datasources
     options:
       disableNameSuffixHash: true
     files:
-      - truckmoov.yaml=../grafana/provisioning/datasources/truckmoov.yaml
-      - loki.yaml=../grafana/provisioning/datasources/loki.yaml
+      - truckmoov.yaml=grafana/provisioning/datasources/truckmoov.yaml
+      - loki.yaml=grafana/provisioning/datasources/loki.yaml
   - name: grafana-provisioning-dashboards
     options:
       disableNameSuffixHash: true
     files:
-      - truckmoov.yaml=../grafana/provisioning/dashboards/truckmoov.yaml
+      - truckmoov.yaml=grafana/provisioning/dashboards/truckmoov.yaml
   - name: grafana-dashboards
     options:
       disableNameSuffixHash: true
     files:
-      - truckmoov-overview.json=../grafana/dashboards/truckmoov-overview.json
-      - truckmoov-logs.json=../grafana/dashboards/truckmoov-logs.json
+      - truckmoov-overview.json=grafana/dashboards/truckmoov-overview.json
+      - truckmoov-logs.json=grafana/dashboards/truckmoov-logs.json
   - name: loki-config
     options:
       disableNameSuffixHash: true
     files:
-      - config.yaml=../observability/loki/local-config.yaml
+      - config.yaml=observability/loki/local-config.yaml
   - name: promtail-config
     options:
       disableNameSuffixHash: true
     files:
-      - config.yaml=../observability/promtail/k8s-config.yaml
+      - config.yaml=observability/promtail/k8s-config.yaml
 resources:
   - namespace.yaml
   - api-docs-portal-deployment.yaml
