@@ -12,6 +12,9 @@ kubectl apply -f https://raw.githubusercontent.com/stakater/Reloader/master/depl
 # 3. Expose ArgoCD via Kong
 kubectl apply -f "$(dirname "$0")/argocd-kong-ingress.yaml"
 
+# 3b. Configure notifications (ntfy push on sync failed / health degraded / deployed)
+kubectl apply -f "$(dirname "$0")/argocd-notifications-cm.yaml"
+
 # 4. Print initial admin password
 echo ""
 echo "ArgoCD initial admin password:"

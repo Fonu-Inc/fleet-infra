@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-notifications-cm
+  namespace: argocd
+data:
+  # ntfy is published as plain-text POST; title/priority/tags ride as headers,
+  # so the topic lives in each service URL (public ntfy.sh topics are world-readable —
+  # the random topic name is the only access control).
+  service.webhook.ntfy-failed: |
+    url: https://ntfy.sh/truckmoov-argocd-67d10361ef391fb6
+    headers:
+      - name: Content-Type
+        value: text/plain
+      - name: Title
+        value: "ArgoCD: sync failed"
+      - name: Priority
+        value: "5"
+      - name: Tags
+        value: rotating_light
+
+  service.webhook.ntfy-degraded: |
+    url: https://ntfy.sh/truckmoov-argocd-67d10361ef391fb6
+    headers:
+      - name: Content-Type
+        value: text/plain
+      - name: Title
+        value: "ArgoCD: health degraded"
+      - name: Priority
+        value: "4"
+      - name: Tags
+        value: warning
+
+  service.webhook.ntfy-deployed: |
+    url: https://ntfy.sh/truckmoov-argocd-67d10361ef391fb6
+    headers:
+      - name: Content-Type
+        value: text/plain
+      - name: Title
+        value: "ArgoCD: deployed"
+      - name: Priority
+        value: "3"
+      - name: Tags
+        value: white_check_mark
+
+  template.app-sync-failed: |
+    webhook:
+      ntfy-failed:
+        method: POST
+        body: |
+          {{.app.metadata.name}} sync {{.app.status.operationState.phase}}
+          {{.app.status.operationState.message}}
+
+  template.app-health-degraded: |
+    webhook:
+      ntfy-degraded:
+        method: POST
+        body: |
+          {{.app.metadata.name}} is {{.app.status.health.status}}
+          {{.app.status.health.message}}
+
+  template.app-deployed: |
+    webhook:
+      ntfy-deployed:
+        method: POST
+        body: |
+          {{.app.metadata.name}} synced to {{.app.status.sync.revision}} and is Healthy
+
+  trigger.on-sync-failed: |
+    - when: app.status.operationState.phase in ['Error', 'Failed']
+      oncePer: app.status.sync.revision
+      send: [app-sync-failed]
+
+  trigger.on-health-degraded: |
+    - when: app.status.health.status == 'Degraded'
+      oncePer: app.status.sync.revision
+      send: [app-health-degraded]
+
+  trigger.on-deployed: |
+    - when: app.status.operationState.phase == 'Succeeded' and app.status.health.status == 'Healthy'
+      oncePer: app.status.sync.revision
+      send: [app-deployed]
+
+  # Applies to every ArgoCD Application without per-app annotations.
+  subscriptions: |
+    - recipients: [ntfy-failed]
+      triggers: [on-sync-failed]
+    - recipients: [ntfy-degraded]
+      triggers: [on-health-degraded]
+    - recipients: [ntfy-deployed]
+      triggers: [on-deployed]
