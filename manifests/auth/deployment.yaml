@@ -38,7 +38,7 @@ spec:
             httpGet:
               path: /auth/health
               port: http
-            initialDelaySeconds: 10
+            initialDelaySeconds: 180
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 6
@@ -46,7 +46,7 @@ spec:
             httpGet:
               path: /auth/health
               port: http
-            initialDelaySeconds: 20
+            initialDelaySeconds: 300
             periodSeconds: 20
             timeoutSeconds: 3
             failureThreshold: 3

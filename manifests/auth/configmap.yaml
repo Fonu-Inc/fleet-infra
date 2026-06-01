@@ -6,10 +6,6 @@ data:
   NODE_ENV: production
   AUTH_PORT: "3001"
   PERSISTENCE_BACKEND: mikro-orm
-  POSTGRES_HOST: postgres
-  POSTGRES_PORT: "5432"
-  POSTGRES_USER: truckmoov
-  POSTGRES_DB: truckmoov
   NATS_URL: nats://nats:4222
   NATS_STREAM: truckmoov_events
   DEFAULT_TENANT: default
