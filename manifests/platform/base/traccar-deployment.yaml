@@ -30,10 +30,16 @@ spec:
                 -e "s|\${POSTGRES_USER}|${POSTGRES_USER}|g" \
                 -e "s|\${POSTGRES_PASSWORD}|${POSTGRES_PASSWORD}|g" \
                 -e "s|\${TRACCAR_DB_NAME}|${TRACCAR_DB_NAME}|g" \
+                -e "s|\${GPS_WEBHOOK_KEY}|${GPS_WEBHOOK_KEY}|g" \
                 /tmpl/traccar.xml.tmpl > /rendered/traccar.xml
           env:
             - name: TRACCAR_DB_NAME
               value: traccar
+            - name: GPS_WEBHOOK_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GPS_WEBHOOK_KEY
             - name: POSTGRES_HOST
               valueFrom:
                 secretKeyRef:
@@ -87,18 +93,30 @@ spec:
               mountPath: /opt/traccar/data
             - name: traccar-logs
               mountPath: /opt/traccar/logs
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              memory: "1Gi"
+          startupProbe:
+            httpGet:
+              path: /api/server
+              port: 8082
+            periodSeconds: 10
+            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: /api/server
               port: 8082
-            initialDelaySeconds: 30
+            initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /api/server
               port: 8082
-            initialDelaySeconds: 60
             periodSeconds: 30
+            failureThreshold: 3
       volumes:
         - name: config-tmpl
           configMap:

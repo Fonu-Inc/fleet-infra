@@ -13,4 +13,20 @@ data:
       <entry key='database.url'>jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${TRACCAR_DB_NAME}</entry>
       <entry key='database.user'>${POSTGRES_USER}</entry>
       <entry key='database.password'>${POSTGRES_PASSWORD}</entry>
+
+      <!-- Device online/offline threshold (seconds) backing the Connectivity tab. -->
+      <entry key='status.timeout'>600</entry>
+
+      <!-- Position forwarding: push every decoded position (GPS + attributes:
+           battery/signal/ignition/fuel) to the Go tracking ingest as JSON. -->
+      <entry key='forward.enable'>true</entry>
+      <entry key='forward.url'>http://tracking-service:3004/tracking/ingest/vendor/traccar</entry>
+      <entry key='forward.json'>true</entry>
+      <entry key='forward.header'>X-Api-Key: ${GPS_WEBHOOK_KEY}</entry>
+      <entry key='forward.retry.enable'>true</entry>
+
+      <!-- Event forwarding (device online/offline, ignition, alarms). -->
+      <entry key='event.forward.enable'>true</entry>
+      <entry key='event.forward.url'>http://tracking-service:3004/tracking/events/traccar</entry>
+      <entry key='event.forward.header'>X-Api-Key: ${GPS_WEBHOOK_KEY}</entry>
     </properties>
