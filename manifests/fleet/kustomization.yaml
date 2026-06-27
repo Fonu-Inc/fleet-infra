@@ -8,6 +8,6 @@ resources:
 - doppler-secret.yaml
 images:
 - name: ghcr.io/fonu-inc/truckmoov-fleet
-  newTag: sha-f437a7407cbe392172830b56344c05bc7d1b811e
+  newTag: sha-188e6d98cbc50adb25404ae38f11872c8d7944c3
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
