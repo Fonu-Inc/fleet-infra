@@ -25,6 +25,19 @@ spec:
           ports:
             - containerPort: 3004
               name: http
+          env:
+            # Telemetry time-series credentials, sourced from the platform secret
+            # that the self-hosted timescaledb instance is seeded from.
+            - name: TIMESCALE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TIMESCALE_USER
+            - name: TIMESCALE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: TIMESCALE_PASSWORD
           envFrom:
             - configMapRef:
                 name: truckmoov-tracking-config
