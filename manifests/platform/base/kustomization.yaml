@@ -59,6 +59,9 @@ resources:
   - redis-deployment.yaml
   - redis-service.yaml
   - postgres-service.yaml
+  - timescaledb-pvc.yaml
+  - timescaledb-deployment.yaml
+  - timescaledb-service.yaml
   - valhalla-pvc.yaml
   - valhalla-deployment.yaml
   - valhalla-service.yaml
