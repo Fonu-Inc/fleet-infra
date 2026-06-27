@@ -7,6 +7,6 @@ resources:
 - deployment.yaml
 images:
 - name: ghcr.io/fonu-inc/truckmoov-tracking
-  newTag: sha-696a591fe1995282dcf652211513e0a4ff02a228
+  newTag: sha-a4728dbc9d2f065eeb31243665699962285326ab
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
