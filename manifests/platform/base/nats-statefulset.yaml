@@ -18,11 +18,6 @@ spec:
       containers:
         - name: nats
           image: nats:2.11-alpine
-          # JetStream file store. NOTE: single replica. Production HA needs a
-          # 3-node JetStream cluster (--cluster/--routes) — do NOT just bump
-          # replicas here (independent nodes would split-brain). Telemetry-stream
-          # retention bounds (set by the Go telemetry service) are the primary
-          # safeguard against the data PVC filling and JetStream stalling.
           args: ["-js", "-sd", "/data", "-m", "8222"]
           envFrom:
             - secretRef:
@@ -31,12 +26,6 @@ spec:
           ports:
             - containerPort: 4222
             - containerPort: 8222
-          resources:
-            requests:
-              cpu: "250m"
-              memory: "512Mi"
-            limits:
-              memory: "1Gi"
           volumeMounts:
             - mountPath: /data
               name: nats-data
@@ -47,4 +36,4 @@ spec:
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:
-            storage: 10Gi
+            storage: 2Gi

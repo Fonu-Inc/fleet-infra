@@ -70,7 +70,3 @@ resources:
   - traccar-db-init-job.yaml
   - traccar-deployment.yaml
   - traccar-service.yaml
-  - traccar-admin-bootstrap-job.yaml
-  - timescaledb-pvc.yaml
-  - timescaledb-deployment.yaml
-  - timescaledb-service.yaml
