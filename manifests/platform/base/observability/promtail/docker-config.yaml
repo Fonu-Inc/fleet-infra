@@ -32,10 +32,16 @@ scrape_configs:
             - json:
                 expressions:
                   level: level
-                  service: service
+            - regex:
+                expression: '\s(?P<nest_level>LOG|ERROR|WARN|DEBUG|VERBOSE|FATAL)\s+\[\w+\]'
+            - template:
+                source: level
+                template: '{{ if .level }}{{ .level }}{{ else if .nest_level }}{{ .nest_level }}{{ else }}unknown{{ end }}'
+            - template:
+                source: level
+                template: '{{ $l := .Value | ToLower }}{{ if eq $l "log" }}info{{ else if eq $l "warning" }}warn{{ else if eq $l "critical" }}fatal{{ else }}{{ $l }}{{ end }}'
             - labels:
                 level:
-                service:
     relabel_configs:
       - source_labels: ["__meta_docker_container_name"]
         regex: "/(.*)"
@@ -44,6 +50,12 @@ scrape_configs:
         regex: "/truckmoov-platform-(.*)-1"
         replacement: "$1"
         target_label: "service_name"
+      - target_label: "job"
+        replacement: "platform"
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]
+        regex: "(auth-service|fleet-service|notification-service|tracking-service|dispatch-service|route-solver)"
+        target_label: "job"
+        replacement: "apps"
       - source_labels: ["__meta_docker_container_label_com_docker_compose_project"]
         target_label: "compose_project"
       - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]

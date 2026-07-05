@@ -30,7 +30,26 @@
         "query": {
           "label": "service_name",
           "refId": "LokiVariableQueryEditor-VariableQuery",
-          "stream": "{service_name=~\".+\", service_name!~\"loki|promtail|grafana|kong\"}",
+          "stream": "{job=\"apps\"}",
+          "type": 1
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] },
+        "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+        "includeAll": true,
+        "allValue": ".+",
+        "label": "Level",
+        "multi": true,
+        "name": "level",
+        "query": {
+          "label": "level",
+          "refId": "LokiVariableQueryEditor-VariableQuery",
+          "stream": "{job=\"apps\"}",
           "type": 1
         },
         "refresh": 2,
@@ -49,60 +68,6 @@
     ]
   },
   "panels": [
-    {
-      "datasource": { "type": "loki", "uid": "truckmoov-loki" },
-      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 0 },
-      "id": 3,
-      "options": {
-        "dedupStrategy": "exact",
-        "enableLogDetails": true,
-        "prettifyLogMessage": true,
-        "showCommonLabels": false,
-        "showLabels": true,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true
-      },
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "truckmoov-loki" },
-          "editorMode": "code",
-          "expr": "{service_name=~\"${service:regex}\", service_name!~\"loki|promtail|grafana|kong\"} |~ `(?i)(error|exception|panic|fatal|fail|stack|traceback|ERR|unhandled|ECONNREFUSED|ETIMEDOUT|cannot|undefined)` |= `$search`",
-          "queryType": "range",
-          "refId": "A",
-          "maxLines": 200
-        }
-      ],
-      "title": "Errors & Exceptions",
-      "type": "logs"
-    },
-    {
-      "datasource": { "type": "loki", "uid": "truckmoov-loki" },
-      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 8 },
-      "id": 4,
-      "options": {
-        "dedupStrategy": "exact",
-        "enableLogDetails": true,
-        "prettifyLogMessage": false,
-        "showCommonLabels": false,
-        "showLabels": false,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": false
-      },
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "truckmoov-loki" },
-          "editorMode": "code",
-          "expr": "{service_name=~\"kong\"} |~ `\" [45]\\\\d{2} ` |= `$search`",
-          "queryType": "range",
-          "refId": "A",
-          "maxLines": 100
-        }
-      ],
-      "title": "Kong 4xx/5xx Requests",
-      "type": "logs"
-    },
     {
       "datasource": { "type": "loki", "uid": "truckmoov-loki" },
       "fieldConfig": {
@@ -129,7 +94,52 @@
         },
         "overrides": []
       },
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 13 },
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "right", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+          "editorMode": "code",
+          "expr": "sum by (service_name) (count_over_time({job=\"apps\", service_name=~\"${service:regex}\", level=~\"${level:regex}\"} |= `$search` [$__auto]))",
+          "legendFormat": "{{service_name}}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Log Volume by Service",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "bars",
+            "fillOpacity": 40,
+            "gradientMode": "none",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "never",
+            "stacking": { "group": "A", "mode": "normal" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 0 },
       "id": 2,
       "options": {
         "legend": { "calcs": [], "displayMode": "list", "placement": "right", "showLegend": true },
@@ -139,19 +149,106 @@
         {
           "datasource": { "type": "loki", "uid": "truckmoov-loki" },
           "editorMode": "code",
-          "expr": "sum by (service_name) (count_over_time({service_name=~\"${service:regex}\", service_name!~\"loki|promtail|grafana|kong\"} |= `$search` [1m]))",
+          "expr": "sum by (service_name) (count_over_time({job=\"apps\", service_name=~\"${service:regex}\", level=~\"error|fatal\"} [$__auto]))",
           "legendFormat": "{{service_name}}",
           "queryType": "range",
           "refId": "A"
         }
       ],
-      "title": "Log Rate by Service",
+      "title": "Error Rate by Service (error+fatal)",
       "type": "timeseries"
     },
     {
       "datasource": { "type": "loki", "uid": "truckmoov-loki" },
-      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 17 },
-      "id": 1,
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "drawStyle": "bars",
+            "fillOpacity": 40,
+            "gradientMode": "none",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "scaleDistribution": { "type": "linear" },
+            "showPoints": "never",
+            "stacking": { "group": "A", "mode": "normal" },
+            "thresholdsStyle": { "mode": "off" }
+          },
+          "mappings": [],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "error" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }] },
+          { "matcher": { "id": "byName", "options": "fatal" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "dark-red" } }] },
+          { "matcher": { "id": "byName", "options": "warn" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }] },
+          { "matcher": { "id": "byName", "options": "info" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }] },
+          { "matcher": { "id": "byName", "options": "debug" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "blue" } }] },
+          { "matcher": { "id": "byName", "options": "unknown" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "text" } }] }
+        ]
+      },
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 6 },
+      "id": 3,
+      "options": {
+        "legend": { "calcs": [], "displayMode": "list", "placement": "right", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+          "editorMode": "code",
+          "expr": "sum by (level) (count_over_time({job=\"apps\", service_name=~\"${service:regex}\"} |= `$search` [$__auto]))",
+          "legendFormat": "{{level}}",
+          "queryType": "range",
+          "refId": "A"
+        }
+      ],
+      "title": "Log Volume by Level",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 11 },
+      "id": 4,
+      "options": {
+        "dedupStrategy": "exact",
+        "enableLogDetails": true,
+        "prettifyLogMessage": true,
+        "showCommonLabels": false,
+        "showLabels": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+          "editorMode": "code",
+          "expr": "{job=\"apps\", service_name=~\"${service:regex}\", level=~\"error|fatal\"} |= `$search`",
+          "queryType": "range",
+          "refId": "A",
+          "maxLines": 200
+        },
+        {
+          "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+          "editorMode": "code",
+          "expr": "{job=\"apps\", service_name=~\"${service:regex}\", level!~\"error|fatal\"} |= `$search` |~ `(?i)(exception|panic|traceback|unhandled|econnrefused|etimedout)`",
+          "queryType": "range",
+          "refId": "B",
+          "maxLines": 100
+        }
+      ],
+      "title": "Errors & Exceptions",
+      "type": "logs"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 20 },
+      "id": 5,
       "options": {
         "dedupStrategy": "exact",
         "enableLogDetails": true,
@@ -166,7 +263,7 @@
         {
           "datasource": { "type": "loki", "uid": "truckmoov-loki" },
           "editorMode": "code",
-          "expr": "{service_name=~\"${service:regex}\", service_name!~\"loki|promtail|grafana|kong\"} |= `$search`",
+          "expr": "{job=\"apps\", service_name=~\"${service:regex}\", level=~\"${level:regex}\"} |= `$search`",
           "queryType": "range",
           "refId": "A",
           "maxLines": 500
@@ -174,19 +271,46 @@
       ],
       "title": "All Service Logs",
       "type": "logs"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 32 },
+      "id": 6,
+      "options": {
+        "dedupStrategy": "exact",
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": false
+      },
+      "targets": [
+        {
+          "datasource": { "type": "loki", "uid": "truckmoov-loki" },
+          "editorMode": "code",
+          "expr": "{job=\"platform\", service_name=\"kong\"} |~ `\" [45]\\\\d{2} ` |= `$search`",
+          "queryType": "range",
+          "refId": "A",
+          "maxLines": 100
+        }
+      ],
+      "title": "Kong 4xx/5xx Requests",
+      "type": "logs"
     }
   ],
   "refresh": "",
   "schemaVersion": 39,
   "style": "dark",
   "tags": ["truckmoov", "logs", "loki"],
-  "time": { "from": "now-15m", "to": "now" },
+  "time": { "from": "now-30m", "to": "now" },
   "timepicker": {
     "refresh_intervals": ["10s", "30s", "1m", "5m"]
   },
   "timezone": "",
-  "title": "Truckmoov Logs",
+  "title": "Truckmoov Service Logs",
   "uid": "truckmoov-logs",
-  "version": 3,
+  "version": 4,
   "weekStart": ""
 }

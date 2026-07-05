@@ -86,7 +86,7 @@ data:
         routes:
           - name: tracking-docs-openapi-route
             paths: ["/openapi/tracking.json"]
-            strip_path: false
+            strip_path: true
       - name: dispatch-service
         url: http://dispatch-service:3005
         routes:

@@ -27,6 +27,7 @@ configMapGenerator:
     files:
       - truckmoov-overview.json=grafana/dashboards/truckmoov-overview.json
       - truckmoov-logs.json=grafana/dashboards/truckmoov-logs.json
+      - truckmoov-system-logs.json=grafana/dashboards/truckmoov-system-logs.json
   - name: loki-config
     options:
       disableNameSuffixHash: true

@@ -9,50 +9,145 @@ clients:
   - url: http://loki:3100/loki/api/v1/push
 
 scrape_configs:
-  - job_name: kubernetes-pods
+  # App services (ts/go/py) — pods in truckmoov ns carrying app.kubernetes.io/name
+  - job_name: truckmoov-apps
     kubernetes_sd_configs:
       - role: pod
     pipeline_stages:
       - cri: {}
-      - match:
-          selector: '{namespace="truckmoov"}'
-          stages:
-            - regex:
-                expression: '"path"\s*:\s*"(?P<path>[^"]*)"'
-            - drop:
-                source: path
-                expression: "^/(health|healthz|ready|livez|readyz|dispatch/health|notify/health|tracking/health|fleet/health|auth/health)$"
-                drop_counter_reason: health_check
-      - match:
-          selector: '{namespace="truckmoov"}'
-          stages:
-            - json:
-                expressions:
-                  level: level
-                  service: service
-            - labels:
-                level:
-                service:
+      - regex:
+          expression: '"path"\s*:\s*"(?P<path>[^"]*)"'
+      - drop:
+          source: path
+          expression: "^/(health|healthz|ready|livez|readyz|dispatch/health|notify/health|tracking/health|fleet/health|auth/health)$"
+          drop_counter_reason: health_check
+      # go slog / py / ts json lines
+      - json:
+          expressions:
+            level: level
+      # legacy NestJS console fallback: "[Nest] 123  - ... ERROR [Ctx] msg"
+      - regex:
+          expression: '\s(?P<nest_level>LOG|ERROR|WARN|DEBUG|VERBOSE|FATAL)\s+\[\w+\]'
+      - template:
+          source: level
+          template: '{{ if .level }}{{ .level }}{{ else if .nest_level }}{{ .nest_level }}{{ else }}unknown{{ end }}'
+      # normalize: lowercase, LOG->info, WARNING->warn, CRITICAL->fatal
+      - template:
+          source: level
+          template: '{{ $l := .Value | ToLower }}{{ if eq $l "log" }}info{{ else if eq $l "warning" }}warn{{ else if eq $l "critical" }}fatal{{ else }}{{ $l }}{{ end }}'
+      - labels:
+          level:
     relabel_configs:
+      - action: keep
+        source_labels: [__meta_kubernetes_namespace]
+        regex: truckmoov
+      - action: keep
+        source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        regex: .+
+      # platform components never classify as apps even if mislabeled
+      - action: drop
+        source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        regex: (kong|grafana|loki|promtail|nats|redis|timescaledb|valhalla|traccar|api-docs-portal)
       - action: replace
-        source_labels:
-          - __meta_kubernetes_namespace
+        target_label: job
+        replacement: apps
+      - action: replace
+        source_labels: [__meta_kubernetes_namespace]
         target_label: namespace
       - action: replace
-        source_labels:
-          - __meta_kubernetes_pod_name
+        source_labels: [__meta_kubernetes_pod_name]
         target_label: pod
       - action: replace
-        source_labels:
-          - __meta_kubernetes_pod_container_name
+        source_labels: [__meta_kubernetes_pod_container_name]
         target_label: container
       - action: replace
+        source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        target_label: app
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        target_label: service_name
+      - action: replace
         source_labels:
-          - __meta_kubernetes_pod_label_app
+          - __meta_kubernetes_pod_uid
+          - __meta_kubernetes_pod_container_name
+        separator: /
+        target_label: __path__
+        replacement: /var/log/pods/*$1/*.log
+
+  # Platform components (kong, grafana, loki, nats, redis, dbs, traccar, valhalla)
+  - job_name: truckmoov-platform
+    kubernetes_sd_configs:
+      - role: pod
+    pipeline_stages:
+      - cri: {}
+      # traccar liveness probe hits its own access log
+      - drop:
+          expression: '"GET /api/server HTTP/1.1" 200'
+          drop_counter_reason: health_check
+    relabel_configs:
+      - action: keep
+        source_labels: [__meta_kubernetes_namespace]
+        regex: truckmoov
+      # pods claimed by the apps job go there, not here
+      - action: drop
+        source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        regex: .+
+      - action: replace
+        target_label: job
+        replacement: platform
+      - action: replace
+        source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_container_name]
+        target_label: container
+      # service_name: container name fallback, overwritten by `app` label when set
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_container_name]
+        target_label: service_name
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_label_app]
+        regex: (.+)
+        target_label: service_name
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_label_app]
+        regex: (.+)
         target_label: app
       - action: replace
         source_labels:
-          - __meta_kubernetes_pod_label_app
+          - __meta_kubernetes_pod_uid
+          - __meta_kubernetes_pod_container_name
+        separator: /
+        target_label: __path__
+        replacement: /var/log/pods/*$1/*.log
+
+  # Cluster system logs (kube-system, argocd, doppler-operator-system, ...)
+  - job_name: kubernetes-system
+    kubernetes_sd_configs:
+      - role: pod
+    pipeline_stages:
+      - cri: {}
+    relabel_configs:
+      - action: drop
+        source_labels: [__meta_kubernetes_namespace]
+        regex: truckmoov
+      - action: replace
+        target_label: job
+        replacement: system
+      - action: replace
+        source_labels: [__meta_kubernetes_namespace]
+        target_label: namespace
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_container_name]
+        target_label: container
+      - action: replace
+        source_labels: [__meta_kubernetes_pod_container_name]
         target_label: service_name
       - action: replace
         source_labels:
