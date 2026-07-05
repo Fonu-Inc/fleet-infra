@@ -97,7 +97,7 @@ spec:
             httpGet:
               path: /api/server
               port: 8082
-            initialDelaySeconds: 60
+            initialDelaySeconds: 180
             periodSeconds: 30
       volumes:
         - name: config-tmpl
