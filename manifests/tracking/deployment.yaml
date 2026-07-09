@@ -43,7 +43,6 @@ spec:
                 name: truckmoov-tracking-config
             - secretRef:
                 name: truckmoov-tracking-secrets
-                optional: true
           readinessProbe:
             httpGet:
               path: /tracking/health
