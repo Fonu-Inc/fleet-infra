@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: tracking-service
+  annotations:
+    secrets.doppler.com/reload: "true"
   labels:
     app.kubernetes.io/name: tracking-service
     app.kubernetes.io/component: backend
