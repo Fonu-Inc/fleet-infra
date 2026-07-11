@@ -9,6 +9,6 @@ resources:
 - hpa.yaml
 images:
 - name: ghcr.io/fonu-inc/truckmoov-console-service
-  newTag: sha-b74815abf16790bf71834aa8fc9c7426108a808c
+  newTag: sha-31fa9ff1a01cca17bc644753f4449435b96fffee
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
