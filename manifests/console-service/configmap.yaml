@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: truckmoov-console-service-config
+data:
+  NODE_ENV: production
+  CONSOLE_PORT: "3006"
+  PERSISTENCE_BACKEND: postgres
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_USER: truckmoov
+  POSTGRES_DB: truckmoov
+  NATS_URL: nats://nats:4222
+  NATS_STREAM: truckmoov_events
