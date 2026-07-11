@@ -6,6 +6,7 @@ resources:
 - service.yaml
 - deployment.yaml
 - doppler-secret.yaml
+- hpa.yaml
 images:
 - name: ghcr.io/fonu-inc/truckmoov-fleet
   newTag: sha-689624bb50c99cec31c79655b081a5a5a00099df

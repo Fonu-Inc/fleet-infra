@@ -6,6 +6,7 @@ resources:
 - service.yaml
 - deployment.yaml
 - doppler-secret.yaml
+- hpa.yaml
 images:
 - name: ghcr.io/fonu-inc/truckmoov-dispatch
   newTag: sha-0b5c85f0c1a6a124aa6e2e0176ffd363a18b6fb9

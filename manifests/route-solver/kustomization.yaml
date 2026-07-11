@@ -5,6 +5,7 @@ resources:
 - configmap.yaml
 - service.yaml
 - deployment.yaml
+- hpa.yaml
 images:
 - name: ghcr.io/fonu-inc/truckmoov-route-solver
   newTag: sha-25b1eae55b6ca7a9e0a6b84f553acf335920a6ff
