@@ -8,6 +8,6 @@ resources:
 - hpa.yaml
 images:
 - name: ghcr.io/fonu-inc/truckmoov-fleet
-  newTag: sha-689624bb50c99cec31c79655b081a5a5a00099df
+  newTag: sha-c5e1b292787edbb728b27c316b655d9c29894803
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
