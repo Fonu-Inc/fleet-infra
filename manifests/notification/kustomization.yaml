@@ -8,6 +8,6 @@ resources:
 - hpa.yaml
 images:
 - name: ghcr.io/fonu-inc/truckmoov-notification
-  newTag: sha-0b5c85f0c1a6a124aa6e2e0176ffd363a18b6fb9
+  newTag: sha-c6c4175e4e41ea891aa873461bb1777017d48105
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
