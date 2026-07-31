@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: route-solver-service
+  annotations:
+    reloader.stakater.com/auto: "true"
   labels:
     app.kubernetes.io/name: route-solver-service
     app.kubernetes.io/component: backend
@@ -27,6 +29,14 @@ spec:
           envFrom:
             - configMapRef:
                 name: truckmoov-route-solver-config
+            # optional: true — if this Secret doesn't exist yet (Doppler
+            # config not synced, or ROUTE_SOLVER_AUTH_TOKEN not yet set),
+            # the pod must still start. AuthInterceptor in server.py treats
+            # a missing token as warn-and-allow, not fail-closed, precisely
+            # so this can never block a deploy.
+            - secretRef:
+                name: truckmoov-route-solver-secrets
+                optional: true
           readinessProbe:
             exec:
               command: ["/usr/local/bin/grpc_health_probe", "-addr=:50051"]

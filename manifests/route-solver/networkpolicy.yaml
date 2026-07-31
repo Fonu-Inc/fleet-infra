@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: route-solver-service-ingress
+spec:
+  # Selecting this pod switches ITS ingress from allow-all to deny-except-
+  # listed-rules — no other pod in the namespace is affected. dispatch is
+  # the sole caller of this gRPC service (see internal/dispatch/infrastructure
+  # /route_optimizer.go in truckmoov-services-go); nothing else should reach it.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: route-solver-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dispatch-service
+      ports:
+        - protocol: TCP
+          port: 50051

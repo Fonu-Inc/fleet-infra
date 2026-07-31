@@ -6,7 +6,7 @@ metadata:
     secrets.doppler.com/reload: "true"
 spec:
   serviceName: nats
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: nats
@@ -18,7 +18,16 @@ spec:
       containers:
         - name: nats
           image: nats:2.11-alpine
-          args: ["-js", "-sd", "/data", "-m", "8222"]
+          args:
+            - "-js"
+            - "-sd"
+            - "/data"
+            - "-m"
+            - "8222"
+            - "--cluster"
+            - "nats://0.0.0.0:6222"
+            - "--routes"
+            - "nats://nats-0.nats:6222,nats://nats-1.nats:6222,nats://nats-2.nats:6222"
           envFrom:
             - secretRef:
                 name: truckmoov-platform-secrets
@@ -26,6 +35,8 @@ spec:
           ports:
             - containerPort: 4222
             - containerPort: 8222
+            - containerPort: 6222
+              name: cluster
           volumeMounts:
             - mountPath: /data
               name: nats-data

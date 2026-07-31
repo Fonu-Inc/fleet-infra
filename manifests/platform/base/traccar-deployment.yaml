@@ -78,6 +78,16 @@ spec:
               containerPort: 5055
               hostPort: 5055
               protocol: TCP
+          # Starting defaults, sized above the general baseline for a JVM
+          # workload handling live device ingestion — tune with real usage
+          # data (device count, position rate).
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 1000m
+              memory: 1536Mi
           volumeMounts:
             - name: rendered-config
               mountPath: /opt/traccar/conf/traccar.xml

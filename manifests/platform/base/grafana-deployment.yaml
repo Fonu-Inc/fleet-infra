@@ -151,6 +151,15 @@ spec:
                   name: truckmoov-platform-secrets
                   key: TRUCKMOOV_GRAFANA_LOKI_URL
                   optional: true
+          # Starting defaults, sized above the general baseline for
+          # dashboard/query workloads — tune with real usage data.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
           volumeMounts:
             - name: grafana-data
               mountPath: /var/lib/grafana

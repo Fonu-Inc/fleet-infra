@@ -4,6 +4,7 @@ metadata:
   name: console-service
   annotations:
     secrets.doppler.com/reload: "true"
+    reloader.stakater.com/auto: "true"
     argocd.argoproj.io/sync-wave: "0"
   labels:
     app.kubernetes.io/name: console-service

@@ -23,6 +23,15 @@ spec:
             - redis-server
             - --appendonly
             - "yes"
+          # Starting defaults, sized above the general baseline for the
+          # in-memory working set — tune with real usage data.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
           volumeMounts:
             - name: redis-data
               mountPath: /data

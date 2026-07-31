@@ -22,6 +22,15 @@ spec:
           ports:
             - containerPort: 80
               name: http
+          # Static nginx content — a smaller baseline than the general
+          # service default is sufficient here.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
           volumeMounts:
             - name: api-docs-portal-html
               mountPath: /usr/share/nginx/html/index.html

@@ -26,12 +26,28 @@ spec:
               value: "off"
             - name: KONG_DECLARATIVE_CONFIG
               value: /etc/kong/kong.yml
+            # Loopback-only: this config is fully declarative (KONG_DATABASE
+            # off, KONG_DECLARATIVE_CONFIG mounted from a ConfigMap) so the
+            # Admin API is never used for runtime reconfiguration — nothing
+            # in this system talks to it. Binding to 0.0.0.0 made the full
+            # config-mutation API reachable, unauthenticated, from any pod
+            # on the cluster network. kong-service.yaml also no longer
+            # exposes this port, as a second, independent layer.
             - name: KONG_ADMIN_LISTEN
-              value: 0.0.0.0:8001
+              value: 127.0.0.1:8001
           envFrom:
             - secretRef:
                 name: truckmoov-platform-secrets
                 optional: true
+          # Starting defaults matching the other lightweight services in this
+          # fleet — tune with real traffic data, not profiled against load.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
           volumeMounts:
             - name: kong-config
               mountPath: /etc/kong

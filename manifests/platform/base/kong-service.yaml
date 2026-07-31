@@ -9,6 +9,4 @@ spec:
     - name: proxy
       port: 80
       targetPort: 8000
-    - name: admin
-      port: 8001
-      targetPort: 8001
+    # Admin port deliberately not exposed here — see kong-deployment.yaml.

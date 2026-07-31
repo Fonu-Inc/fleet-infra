@@ -25,6 +25,15 @@ spec:
             - -config.file=/etc/loki/config.yaml
           ports:
             - containerPort: 3100
+          # Starting defaults, sized above the general baseline for
+          # log-ingestion/storage workloads — tune with real usage data.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
           startupProbe:
             httpGet:
               path: /ready
