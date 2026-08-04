@@ -25,6 +25,7 @@ spec:
             - "-m"
             - "8222"
             - "--name=$(POD_NAME)"
+            - "--cluster_name=truckmoov-nats"
             - "--cluster"
             - "nats://0.0.0.0:6222"
             - "--routes"
