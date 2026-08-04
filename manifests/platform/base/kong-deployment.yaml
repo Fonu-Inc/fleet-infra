@@ -39,15 +39,17 @@ spec:
             - secretRef:
                 name: truckmoov-platform-secrets
                 optional: true
-          # Starting defaults matching the other lightweight services in this
-          # fleet — tune with real traffic data, not profiled against load.
+          # Kong's default nginx worker_processes is "auto" (one per host
+          # CPU core). On multi-core hosts that easily adds up to well over
+          # 512Mi at idle, OOMKilling the container before it can serve
+          # traffic — bumped past that; still not profiled against load.
           resources:
             requests:
               cpu: 100m
-              memory: 128Mi
+              memory: 512Mi
             limits:
               cpu: 500m
-              memory: 512Mi
+              memory: 2Gi
           volumeMounts:
             - name: kong-config
               mountPath: /etc/kong
