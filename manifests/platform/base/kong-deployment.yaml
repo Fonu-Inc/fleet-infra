@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: kong
-          image: kong:3.6
+          image: kong:3.6.1@sha256:a42d2b4503e7b6674ca7914883bdb0d2274b806b0e397a6af28d1dd57aafce4e
           ports:
             - containerPort: 8000
             - containerPort: 8001
@@ -35,14 +35,15 @@ spec:
             # exposes this port, as a second, independent layer.
             - name: KONG_ADMIN_LISTEN
               value: 127.0.0.1:8001
-          envFrom:
-            - secretRef:
-                name: truckmoov-platform-secrets
-                optional: true
-          # Kong's default nginx worker_processes is "auto" (one per host
-          # CPU core). On multi-core hosts that easily adds up to well over
-          # 512Mi at idle, OOMKilling the container before it can serve
-          # traffic — bumped past that; still not profiled against load.
+          # No envFrom: Kong runs fully declarative (KONG_DATABASE off,
+          # config from a mounted ConfigMap) and reads only the KONG_* env
+          # set literally above. The shared platform secret holds only
+          # DB/Grafana keys Kong never reads, so it is not injected here.
+          # Restore a per-key secretKeyRef only if a real KONG_* secret value
+          # is ever introduced.
+          # Memory: Kong's default nginx worker_processes is "auto" (one per
+          # host CPU core), which OOMKills at 512Mi on multi-core hosts, so the
+          # limit below is bumped to 2Gi — not yet profiled against load.
           resources:
             requests:
               cpu: 100m

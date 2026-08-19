@@ -12,5 +12,7 @@ data:
   POSTGRES_DB: truckmoov
   NATS_URL: nats://nats:4222
   NATS_STREAM: truckmoov_events
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
   DEFAULT_TENANT: default
   SENTRY_ENVIRONMENT: production

@@ -36,7 +36,7 @@ spec:
                 optional: false
           readinessProbe:
             httpGet:
-              path: /auth/health
+              path: /auth/health/ready
               port: http
             initialDelaySeconds: 180
             periodSeconds: 10

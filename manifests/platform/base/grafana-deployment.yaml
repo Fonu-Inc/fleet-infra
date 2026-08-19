@@ -48,13 +48,13 @@ spec:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
                   key: GRAFANA_ADMIN_USER
-                  optional: true
+                  optional: false
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
                   key: GRAFANA_ADMIN_PASSWORD
-                  optional: true
+                  optional: false
             - name: GF_SECURITY_ALLOW_EMBEDDING
               valueFrom:
                 secretKeyRef:

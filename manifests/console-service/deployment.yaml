@@ -36,7 +36,7 @@ spec:
                 optional: false
           readinessProbe:
             httpGet:
-              path: /console/health
+              path: /console/health/ready
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10

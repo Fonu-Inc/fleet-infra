@@ -6,8 +6,10 @@ resources:
 - service.yaml
 - deployment.yaml
 - hpa.yaml
+components:
+- ../components/pod-security
 images:
 - name: ghcr.io/fonu-inc/truckmoov-notification
-  newTag: sha-c5e88da4cf86ee6512d45557fa6af402ec601dd8
+  newTag: sha-c6c4175e4e41ea891aa873461bb1777017d48105
 commonLabels:
   app.kubernetes.io/part-of: truckmoov

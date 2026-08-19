@@ -36,7 +36,7 @@ spec:
                 optional: true
           readinessProbe:
             httpGet:
-              path: /notify/health
+              path: /notify/ready
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10

@@ -48,7 +48,7 @@ spec:
                 name: truckmoov-tracking-secrets
           readinessProbe:
             httpGet:
-              path: /tracking/health
+              path: /tracking/ready
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10

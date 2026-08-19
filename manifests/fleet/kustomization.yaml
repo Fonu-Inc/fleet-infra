@@ -6,6 +6,8 @@ resources:
 - service.yaml
 - deployment.yaml
 - hpa.yaml
+components:
+- ../components/pod-security
 images:
 - name: ghcr.io/fonu-inc/truckmoov-fleet
   newTag: sha-9704de61f48f90b69fc737ab23a171c1480000fa

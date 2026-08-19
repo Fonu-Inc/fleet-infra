@@ -18,7 +18,7 @@ spec:
     spec:
       initContainers:
         - name: render-config
-          image: busybox:1.36
+          image: busybox:1.36.1@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
           command:
             - sh
             - -c
@@ -62,7 +62,7 @@ spec:
               mountPath: /rendered
       containers:
         - name: traccar
-          image: traccar/traccar:6
+          image: traccar/traccar:6.14@sha256:b7a19c3aa641dd775897173ac21ba6ca410a72047736d065fe63ab344f62eaac
           ports:
             - name: web
               containerPort: 8082

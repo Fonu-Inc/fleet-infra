@@ -38,7 +38,7 @@ spec:
               mountPath: /custom_files
       containers:
         - name: valhalla
-          image: ghcr.io/valhalla/valhalla-scripted:latest
+          image: ghcr.io/valhalla/valhalla-scripted:3.8.3@sha256:24ef7955899dececb94e26c6dfb89d64fabfae875f980432694b0261eb6c251b
           imagePullPolicy: IfNotPresent
           env:
             - name: serve_tiles

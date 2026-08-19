@@ -1,0 +1,218 @@
+# ---------------------------------------------------------------------------
+# NETWORK SEGMENTATION BASELINE  --  STARTING POINT, NEEDS REVIEW
+# ---------------------------------------------------------------------------
+# This is a deny-by-default ingress baseline for the `truckmoov` namespace plus
+# the minimum explicit allow rules the current topology needs. It is a starting
+# baseline, not a finished policy set. Review before relying on it:
+#
+#   * Ingress-only. Every policy sets `policyTypes: [Ingress]`, so pod EGRESS
+#     stays allow-all. DNS and outbound calls are therefore unaffected. Add
+#     egress restriction as a separate, later hardening pass.
+#   * kubelet health/readiness probes originate from the node IP, not a pod, so
+#     they are NOT matched by podSelector-based `from` rules. On CNIs that
+#     subject probes to NetworkPolicy (Calico, etc.) you must additionally allow
+#     the node CIDR to the probe ports, or probes will fail. Cilium/GKE-Dataplane
+#     auto-allow health checks. VALIDATE probes on the target cluster's CNI.
+#   * `postgres` is a Service of type ExternalName (external managed DB). It has
+#     no in-cluster pods, so no ingress policy applies to it; service->postgres
+#     is plain egress and is intentionally left unrestricted here.
+#   * route-solver-service keeps its own dedicated ingress policy
+#     (manifests/route-solver/networkpolicy.yaml: dispatch -> :50051 only) and is
+#     deliberately NOT widened by the kong->services rule below.
+#   * kong ingress is allowed from ALL sources on :8000 as a baseline, because
+#     the external ingress controller's namespace label is environment-specific.
+#     Tighten to `namespaceSelector`/`ipBlock` of the real ingress path.
+#
+# Label conventions in use:
+#   app services : app.kubernetes.io/name=<svc>-service, component=backend
+#   platform infra: app=<name>
+# ---------------------------------------------------------------------------
+---
+# Default-deny all ingress for every pod in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+# External / ingress-controller traffic -> Kong proxy (:8000). Baseline: any
+# source. Admin API (:8001) stays loopback-only and is never allowed here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kong-proxy-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: kong
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8000
+---
+# Kong -> HTTP app services. route-solver-service is intentionally excluded
+# (gRPC-only, guarded by its own dispatch-only policy).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kong-to-app-services
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - auth-service
+          - fleet-service
+          - notification-service
+          - tracking-service
+          - dispatch-service
+          - console-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+---
+# Kong -> Grafana (grafana-route) and the API docs portal.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kong-to-grafana
+spec:
+  podSelector:
+    matchLabels:
+      app: grafana
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-kong-to-api-docs-portal
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api-docs-portal
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+      ports:
+        - protocol: TCP
+          port: 80
+---
+# App services -> NATS client port, plus NATS peer clustering (:6222).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-nats-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: nats
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/component
+                operator: In
+                values:
+                  - backend
+      ports:
+        - protocol: TCP
+          port: 4222
+    - from:
+        - podSelector:
+            matchLabels:
+              app: nats
+      ports:
+        - protocol: TCP
+          port: 6222
+---
+# Services that use Redis (notification, tracking) -> Redis :6379.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-redis-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - notification-service
+                  - tracking-service
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+# tracking-service -> TimescaleDB :5432 (telemetry store).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-timescaledb-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: timescaledb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracking-service
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+# Promtail and Grafana -> Loki :3100 (log push + queries).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-loki-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app: loki
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: promtail
+        - podSelector:
+            matchLabels:
+              app: grafana
+      ports:
+        - protocol: TCP
+          port: 3100

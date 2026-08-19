@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# ---------------------------------------------------------------------------
+# Reusable pod-hardening baseline. Include from a service kustomization with:
+#   components:
+#     - ../components/pod-security
+#
+# Applies to every Deployment in the including kustomization:
+#   pod:        runAsNonRoot, seccompProfile=RuntimeDefault
+#   container0: allowPrivilegeEscalation=false, capabilities.drop=[ALL]
+#
+# Notes / deliberate scope:
+#   * runAsNonRoot=true is fail-closed: if a service image ships USER root (or
+#     no USER), the pod will refuse to start. This is intended to surface an
+#     unhardened image rather than silently run privileged. Confirm each of
+#     our service images builds a non-root USER before/at rollout.
+#   * readOnlyRootFilesystem is deliberately NOT set here (many services write
+#     temp files); enable per-service once a writable-tmpfs mount is in place.
+#   * Only applied to our own first-party app services (single primary
+#     container at index 0). Third-party platform infra is intentionally not
+#     wired to this component -- see the security notes in the platform base.
+# ---------------------------------------------------------------------------
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/securityContext
+        value:
+          runAsNonRoot: true
+          seccompProfile:
+            type: RuntimeDefault
+      - op: add
+        path: /spec/template/spec/containers/0/securityContext
+        value:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL

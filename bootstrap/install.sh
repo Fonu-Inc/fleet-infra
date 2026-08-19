@@ -2,12 +2,16 @@
 # One-time ArgoCD bootstrap. Run from the k3s host with kubectl access.
 set -euo pipefail
 
+# Pinned upstream versions (bump deliberately, never float).
+ARGOCD_VERSION="v3.5.1"
+RELOADER_VERSION="v1.4.21"
+
 # 1. Install ArgoCD
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply -n argocd -f "https://raw.githubusercontent.com/argoproj/argo-cd/${ARGOCD_VERSION}/manifests/install.yaml"
 
 # 2. Install Reloader (handles ConfigMap-triggered pod restarts for platform services)
-kubectl apply -f https://raw.githubusercontent.com/stakater/Reloader/master/deployments/kubernetes/reloader.yaml
+kubectl apply -f "https://raw.githubusercontent.com/stakater/Reloader/${RELOADER_VERSION}/deployments/kubernetes/reloader.yaml"
 
 # 3. Expose ArgoCD via Kong
 kubectl apply -f "$(dirname "$0")/argocd-kong-ingress.yaml"

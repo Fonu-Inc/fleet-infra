@@ -34,7 +34,7 @@ spec:
                 optional: true
           readinessProbe:
             httpGet:
-              path: /dispatch/health
+              path: /dispatch/ready
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
