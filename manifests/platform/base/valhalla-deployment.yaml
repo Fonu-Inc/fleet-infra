@@ -5,11 +5,7 @@ metadata:
   labels:
     app: valhalla
 spec:
-  # Both replicas mount the same ReadWriteOnce PVC and each runs its own
-  # tile-build on startup — two build processes racing on the same files
-  # corrupted the graph (ways.bin ended up truncated) and crashlooped.
-  # Single-writer until this moves to a build-once-then-serve split.
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: valhalla

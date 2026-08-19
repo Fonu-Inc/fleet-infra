@@ -17,9 +17,21 @@ spec:
       labels:
         app: grafana
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 472
+        runAsGroup: 472
+        fsGroup: 472
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: grafana
           image: grafana/grafana-oss:11.2.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           ports:
             - containerPort: 3000
           env:
@@ -48,13 +60,13 @@ spec:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
                   key: GRAFANA_ADMIN_USER
-                  optional: false
+                  optional: true
             - name: GF_SECURITY_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
                   key: GRAFANA_ADMIN_PASSWORD
-                  optional: false
+                  optional: true
             - name: GF_SECURITY_ALLOW_EMBEDDING
               valueFrom:
                 secretKeyRef:

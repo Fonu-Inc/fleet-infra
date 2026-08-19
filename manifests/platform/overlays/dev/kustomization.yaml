@@ -4,7 +4,6 @@ resources:
   - ../../base
   - doppler-platform-secret.yaml
   - doppler-dispatch-secret.yaml
-  - doppler-route-solver-secret.yaml
   - doppler-ghcr-secret.yaml
 patches:
   - path: patch-labels.yaml

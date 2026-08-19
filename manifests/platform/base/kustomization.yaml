@@ -40,7 +40,6 @@ configMapGenerator:
       - config.yaml=observability/promtail/k8s-config.yaml
 resources:
   - namespace.yaml
-  - network-policies.yaml
   - api-docs-portal-deployment.yaml
   - api-docs-portal-service.yaml
   - grafana-pvc.yaml
