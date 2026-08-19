@@ -6,14 +6,15 @@ kind: Component
 #     - ../components/pod-security
 #
 # Applies to every Deployment in the including kustomization:
-#   pod:        runAsNonRoot, seccompProfile=RuntimeDefault
+#   pod:        seccompProfile=RuntimeDefault
 #   container0: allowPrivilegeEscalation=false, capabilities.drop=[ALL]
 #
 # Notes / deliberate scope:
-#   * runAsNonRoot=true is fail-closed: if a service image ships USER root (or
-#     no USER), the pod will refuse to start. This is intended to surface an
-#     unhardened image rather than silently run privileged. Confirm each of
-#     our service images builds a non-root USER before/at rollout.
+#   * runAsNonRoot is NOT set: our images run as NAMED non-root users
+#     (node/nonroot/deploy), which kubelet cannot verify against runAsNonRoot
+#     -> CreateContainerConfigError. Non-root is enforced by each image's USER
+#     directive. To re-add runAsNonRoot, switch the Dockerfiles to a numeric
+#     USER (e.g. USER 1000) so kubelet can verify it.
 #   * readOnlyRootFilesystem is deliberately NOT set here (many services write
 #     temp files); enable per-service once a writable-tmpfs mount is in place.
 #   * Only applied to our own first-party app services (single primary
@@ -27,7 +28,6 @@ patches:
       - op: add
         path: /spec/template/spec/securityContext
         value:
-          runAsNonRoot: true
           seccompProfile:
             type: RuntimeDefault
       - op: add
