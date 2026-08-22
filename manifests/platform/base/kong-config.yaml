@@ -152,7 +152,6 @@ data:
             - Content-Type
             - X-Requested-With
             - X-Correlation-Id
-            - X-Tenant-Id
             # Endpoints marked @RequireIdempotency() reject a request without
             # this header, so a browser preflight has to be allowed to send it.
             - Idempotency-Key
