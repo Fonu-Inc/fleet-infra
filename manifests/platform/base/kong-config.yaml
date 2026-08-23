@@ -3,7 +3,7 @@ kind: ConfigMap
 metadata:
   name: kong-declarative-config
 data:
-  kong.yml: |
+  kong.yml.tpl: |
     _format_version: "3.0"
     _transform: true
     services:
@@ -135,18 +135,11 @@ data:
       # Tighten `origins` per environment before production rollout.
       - name: cors
         config:
-          # Kong matches these as regular expressions, so each one is anchored
-          # and its dots escaped. Left bare, "https://dev.truckmoov.com" also
-          # matches "https://dev.truckmoov.com.evil.com", because an unanchored
-          # pattern matches a prefix. Single quotes keep YAML from eating the
-          # backslashes.
-          origins:
-            - '^http://localhost:5173$'
-            - '^http://127\.0\.0\.1:5173$'
-            - '^http://localhost:8000$'
-            - '^https://dev\.truckmoov\.com$'
-            - '^http://localhost:3001$'
-            - '^http://localhost:3002$'
+          # Filled by the render-kong-config initContainer from the
+          # KONG_CORS_ORIGINS value in Doppler. It arrives as plain URLs and is
+          # turned into anchored, escaped patterns there, because Kong matches
+          # each entry as a regular expression.
+          origins: __CORS_ORIGINS__
           methods:
             - GET
             - POST
