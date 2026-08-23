@@ -25,6 +25,42 @@ data:
           - name: auth-route
             paths: ["/auth"]
             strip_path: false
+      - name: auth-profile-service
+        url: http://auth-service:3001
+        routes:
+          - name: auth-profile-route
+            paths: ["/profile"]
+            strip_path: false
+      - name: auth-organization-service
+        url: http://auth-service:3001
+        routes:
+          - name: auth-organization-route
+            paths: ["/organization"]
+            strip_path: false
+      - name: auth-system-service
+        url: http://auth-service:3001
+        routes:
+          - name: auth-system-route
+            paths: ["/system"]
+            strip_path: false
+      - name: auth-onboarding-service
+        url: http://auth-service:3001
+        routes:
+          - name: auth-onboarding-route
+            paths: ["/onboarding"]
+            strip_path: false
+      - name: auth-sims-service
+        url: http://auth-service:3001
+        routes:
+          - name: auth-sims-route
+            paths: ["/sims"]
+            strip_path: false
+      - name: auth-data-bundles-service
+        url: http://auth-service:3001
+        routes:
+          - name: auth-data-bundles-route
+            paths: ["/data-bundles"]
+            strip_path: false
       - name: auth-docs-openapi-service
         url: http://auth-service:3001/docs/auth-json
         routes:
