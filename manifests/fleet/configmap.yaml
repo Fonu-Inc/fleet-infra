@@ -11,6 +11,7 @@ data:
   POSTGRES_USER: truckmoov
   POSTGRES_DB: truckmoov
   NATS_URL: nats://nats:4222
+  AUTH_SERVICE_URL: http://auth-service:3001
   NATS_STREAM: truckmoov_events
   REDIS_HOST: redis
   REDIS_PORT: "6379"
