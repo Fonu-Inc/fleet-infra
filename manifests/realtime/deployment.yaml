@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: realtime-service
+  annotations:
+    secrets.doppler.com/reload: "true"
+    reloader.stakater.com/auto: "true"
+    argocd.argoproj.io/sync-wave: "0"
+  labels:
+    app.kubernetes.io/name: realtime-service
+    app.kubernetes.io/component: backend
+spec:
+  # Fixed, with no HorizontalPodAutoscaler on purpose. An idle socket burns no
+  # CPU, so a CPU-based autoscaler cannot see connection pressure: it would
+  # never scale up for load, and would pick socket-holding pods for termination
+  # on the way down.
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      # One pod at a time, so a deploy never drops more than half the
+      # connections at once.
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: realtime-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: realtime-service
+        app.kubernetes.io/component: backend
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      # Long enough for the drain to tell clients to reconnect before the pod
+      # is killed under them.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: realtime-service
+          image: ghcr.io/fonu-inc/truckmoov-realtime
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3006
+              name: http
+          envFrom:
+            - configMapRef:
+                name: truckmoov-realtime-config
+            - secretRef:
+                name: truckmoov-auth-secrets
+                optional: false
+          lifecycle:
+            preStop:
+              exec:
+                # Gives the process time to emit "reconnect_soon" and stop
+                # accepting before kubelet sends SIGTERM.
+                command: ["sh", "-c", "sleep 15"]
+          readinessProbe:
+            httpGet:
+              path: /realtime/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /realtime/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              # Higher than the other services because this one holds sockets:
+              # roughly 10-50KB each, and the cap is 2000 per pod.
+              memory: 768Mi

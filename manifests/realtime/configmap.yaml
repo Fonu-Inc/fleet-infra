@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: truckmoov-realtime-config
+data:
+  NODE_ENV: production
+  REALTIME_PORT: "3006"
+  NATS_URL: nats://nats:4222
+  # Sockets are held per pod, so the cap is per pod, not per cluster.
+  REALTIME_MAX_CONNECTIONS: "2000"
+  # Must stay below terminationGracePeriodSeconds, or the pod is killed while
+  # clients are still being told to reconnect.
+  REALTIME_DRAIN_SECONDS: "10"
+  SENTRY_ENVIRONMENT: production

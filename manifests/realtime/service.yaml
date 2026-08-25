@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: realtime-service
+  labels:
+    app.kubernetes.io/name: realtime-service
+    app.kubernetes.io/component: backend
+spec:
+  selector:
+    app.kubernetes.io/name: realtime-service
+  ports:
+    - name: http
+      port: 3006
+      targetPort: http

@@ -49,6 +49,16 @@ data:
           - name: fleet-docs-openapi-route
             paths: ["/openapi/fleet.json"]
             strip_path: true
+      - name: realtime-service
+        url: http://realtime-service:3006
+        routes:
+          - name: realtime-route
+            paths: ["/realtime"]
+            strip_path: false
+            # Kong 3 handles WebSocket upgrades over HTTP(S); ws/wss are invalid
+            # protocol values. This covers both the socket.io handshake at
+            # /realtime/socket.io and the health probe.
+            protocols: ["http", "https"]
       - name: notification-service
         url: http://notification-service:3003
         routes:

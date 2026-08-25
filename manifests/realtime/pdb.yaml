@@ -1,0 +1,11 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: realtime-service
+spec:
+  # A node drain would otherwise take every pod on that node at once, outside
+  # any rolling-update policy, and drop all their connections together.
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: realtime-service
