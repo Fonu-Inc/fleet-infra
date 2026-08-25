@@ -5,7 +5,9 @@ metadata:
   labels:
     app: valhalla
 spec:
-  replicas: 2
+  # One replica: the tile data is a ReadWriteOnce PVC, so a second pod scheduled
+  # on another node cannot attach it and stays Pending.
+  replicas: 1
   selector:
     matchLabels:
       app: valhalla
