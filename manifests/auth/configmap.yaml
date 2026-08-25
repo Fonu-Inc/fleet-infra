@@ -14,3 +14,4 @@ data:
   MAIL_TRANSPORT: "null"
   SMS_TRANSPORT: "null"
   SENTRY_ENVIRONMENT: production
+  FLEET_SERVICE_URL: http://fleet-service:3002
