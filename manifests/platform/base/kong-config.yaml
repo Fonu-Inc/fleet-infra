@@ -168,6 +168,8 @@ data:
             # Endpoints marked @RequireIdempotency() reject a request without
             # this header, so a browser preflight has to be allowed to send it.
             - Idempotency-Key
+            # The vehicles list names the tab it is rendering in this header.
+            - tabs
             # x-user-role and x-tenant-id are deliberately absent. Both are
             # injected downstream from a verified JWT claim, so a client never
             # needs to send either, and accepting them would invite a caller to
