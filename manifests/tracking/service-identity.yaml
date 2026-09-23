@@ -1,0 +1,10 @@
+# Who this service is when it calls another one. Each token is bound to the
+# service it is presented to, lasts an hour and is rotated by the kubelet.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tracking-service
+spec:
+  template:
+    spec:
+      serviceAccountName: tracking

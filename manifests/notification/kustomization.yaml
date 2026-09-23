@@ -5,6 +5,7 @@ resources:
 - configmap.yaml
 - service.yaml
 - deployment.yaml
+- serviceaccount.yaml
 - hpa.yaml
 components:
 - ../components/pod-security
@@ -13,3 +14,5 @@ images:
   newTag: sha-0d367d13574d8002847ef8ef0f90994e775f63dd
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
+patches:
+- path: service-identity.yaml

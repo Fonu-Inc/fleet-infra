@@ -70,6 +70,7 @@ resources:
   - promtail-serviceaccount.yaml
   - promtail-clusterrole.yaml
   - promtail-clusterrolebinding.yaml
+  - service-issuer-discovery.yaml
   - promtail-daemonset.yaml
   - kong-config.yaml
   - kong-deployment.yaml
