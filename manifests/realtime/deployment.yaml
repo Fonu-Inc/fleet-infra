@@ -46,7 +46,7 @@ spec:
             - configMapRef:
                 name: truckmoov-realtime-config
             - secretRef:
-                name: truckmoov-auth-secrets
+                name: truckmoov-realtime-secrets
                 optional: false
           lifecycle:
             preStop:

@@ -1,0 +1,435 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  # Every pod refuses inbound traffic unless a policy below lets it in.
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kong-ingress
+spec:
+  # The gateway is the public entry point.
+  podSelector:
+    matchLabels:
+      app: kong
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: realtime-service-ingress
+spec:
+  # Browsers hold their socket connections open here directly.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: realtime-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 3006
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: auth-service-ingress
+spec:
+  # fleet reads entitlements, storage and the device catalog; dispatch reads entitlements; notification reads alert settings and charges usage.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: auth-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dispatch-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: notification-service
+      ports:
+        - protocol: TCP
+          port: 3001
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fleet-service-ingress
+spec:
+  # auth reads fleet facts for the admin portal; dispatch reads tenant counts; notification hands WhatsApp waybills to fleet.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: fleet-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dispatch-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: notification-service
+      ports:
+        - protocol: TCP
+          port: 3002
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: notification-service-ingress
+spec:
+  # auth sends onboarding codes; fleet reads chats and messages drivers; dispatch sends job notices.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: notification-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dispatch-service
+      ports:
+        - protocol: TCP
+          port: 3003
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tracking-service-ingress
+spec:
+  # fleet reads vehicle positions for reports; Traccar forwards every position.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: tracking-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app: traccar
+      ports:
+        - protocol: TCP
+          port: 3004
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dispatch-service-ingress
+spec:
+  # fleet reads dispatch jobs; notification relays driver replies.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dispatch-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: notification-service
+      ports:
+        - protocol: TCP
+          port: 3005
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: console-service-ingress
+spec:
+  # Out of scope for this plan; only kept reachable.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: console-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+      ports:
+        - protocol: TCP
+          port: 3006
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: grafana-ingress
+spec:
+  # Served under /grafana.
+  podSelector:
+    matchLabels:
+      app: grafana
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+      ports:
+        - protocol: TCP
+          port: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-docs-portal-ingress
+spec:
+  # Served under /docs.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api-docs-portal
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: kong
+      ports:
+        - protocol: TCP
+          port: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: traccar-ingress
+spec:
+  # fleet provisions devices and reads trips; GPS devices report on the protocol ports.
+  podSelector:
+    matchLabels:
+      app: traccar
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app: traccar-access
+      ports:
+        - protocol: TCP
+          port: 8082
+    - ports:
+        - protocol: TCP
+          port: 5027
+    - ports:
+        - protocol: TCP
+          port: 5023
+    - ports:
+        - protocol: TCP
+          port: 5055
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nats-ingress
+spec:
+  # Every service is a bus client; only the NATS peers form the cluster, which carries no login.
+  podSelector:
+    matchLabels:
+      app: nats
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: realtime-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dispatch-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: notification-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracking-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: console-service
+      ports:
+        - protocol: TCP
+          port: 4222
+    - from:
+        - podSelector:
+            matchLabels:
+              app: nats
+      ports:
+        - protocol: TCP
+          port: 6222
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-ingress
+spec:
+  # Caches and rate limits.
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: notification-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracking-service
+      ports:
+        - protocol: TCP
+          port: 6379
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: timescaledb-ingress
+spec:
+  # Telemetry store.
+  podSelector:
+    matchLabels:
+      app: timescaledb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracking-service
+        - podSelector:
+            matchLabels:
+              app: grafana
+        - podSelector:
+            matchLabels:
+              app: db-access
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: valhalla-ingress
+spec:
+  # Route shaping.
+  podSelector:
+    matchLabels:
+      app: valhalla
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dispatch-service
+      ports:
+        - protocol: TCP
+          port: 8002
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: route-solver-ingress
+spec:
+  # Route optimisation.
+  podSelector:
+    matchLabels:
+      app: route-solver
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dispatch-service
+      ports:
+        - protocol: TCP
+          port: 50051
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: loki-ingress
+spec:
+  # Log shipping and queries.
+  podSelector:
+    matchLabels:
+      app: loki
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: promtail
+        - podSelector:
+            matchLabels:
+              app: grafana
+      ports:
+        - protocol: TCP
+          port: 3100

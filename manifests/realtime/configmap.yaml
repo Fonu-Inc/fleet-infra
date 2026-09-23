@@ -6,6 +6,7 @@ data:
   NODE_ENV: production
   REALTIME_PORT: "3006"
   NATS_URL: nats://nats:4222
+  NATS_USER: realtime
   # Sockets are held per pod, so the cap is per pod, not per cluster.
   REALTIME_MAX_CONNECTIONS: "2000"
   # Must stay below terminationGracePeriodSeconds, or the pod is killed while

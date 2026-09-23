@@ -18,4 +18,5 @@ resources:
 - fleet-secret.yaml
 - notification-secret.yaml
 - tracking-secret.yaml
+- realtime-secret.yaml
 - console-service-secret.yaml

@@ -1,0 +1,75 @@
+-- The shared application database. Each service owns its own tables and is
+-- granted the few it reads from another service, listed at the bottom.
+
+SELECT pg_temp.tm_login_role(:'auth_user', :'auth_password');
+SELECT pg_temp.tm_login_role(:'fleet_user', :'fleet_password');
+SELECT pg_temp.tm_login_role(:'dispatch_user', :'dispatch_password');
+SELECT pg_temp.tm_login_role(:'notification_user', :'notification_password');
+
+SELECT pg_temp.tm_apply(format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I, %I, %I, %I',
+  current_database(), :'auth_user', :'fleet_user', :'dispatch_user', :'notification_user'));
+-- Services create their own tables at start-up; a table a service creates is
+-- owned by that service and reachable by nobody else.
+SELECT pg_temp.tm_apply(format('GRANT USAGE, CREATE ON SCHEMA public TO %I, %I, %I, %I',
+  :'auth_user', :'fleet_user', :'dispatch_user', :'notification_user'));
+
+SELECT pg_temp.tm_own(:'auth_user', t) FROM unnest(ARRAY[
+  'activity_logs', 'ai_governance_settings', 'ai_request_log', 'auth_events',
+  'auth_invites', 'auth_organization_settings', 'auth_password_resets',
+  'auth_roles', 'auth_sessions', 'auth_two_factor_enrolments', 'auth_users',
+  'auto_block_rules', 'auto_topup_settings', 'blocked_ips',
+  'bundle_allocations', 'bundle_carriers', 'bundle_catalog',
+  'bundle_transactions', 'communication_rates', 'device_mapping_files',
+  'device_setup_requests', 'installation_device_assignments',
+  'installation_orders', 'installers', 'invoice_number_sequences', 'iot_sims',
+  'm2m_license_plans', 'mikro_migrations_auth',
+  'onboarding_application_documents', 'onboarding_applications',
+  'onboarding_application_vehicles', 'onboarding_device_requests',
+  'onboarding_identity_claims', 'onboarding_indemnity_signatures',
+  'onboarding_indemnity_templates', 'onboarding_payments',
+  'onboarding_verification_codes', 'onboarding_verification_results',
+  'organisation_upgrade_requests', 'plan_entitlements',
+  'platform_alert_settings', 'platform_integration_credentials',
+  'security_events', 'sim_activation_batches', 'sim_provisioning_requests',
+  'spending_limit_settings', 'support_messages', 'support_ticket_attachments',
+  'support_tickets', 'system_device_models', 'system_feature_flags',
+  'system_settings', 'system_subscription_plans', 'system_tenant_onboardings',
+  'tenant_business_info', 'tenant_device_provisioning_requests',
+  'tenant_kyc_documents', 'tenant_mail_credentials', 'tenant_mail_messages',
+  'tenant_mail_sync_state', 'tenant_mail_threads', 'tenant_storage_usage',
+  'tenant_terminations', 'tenant_usage_allowance', 'tenant_wallets',
+  'wallet_ledger_entries', 'wallet_top_ups'
+]) AS t;
+
+SELECT pg_temp.tm_own(:'fleet_user', c.relname)
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+  AND (c.relname LIKE 'fleet\_%' OR c.relname = 'mikro_migrations_fleet');
+
+SELECT pg_temp.tm_own(:'dispatch_user', t) FROM unnest(ARRAY[
+  'aggregator_activity', 'aggregator_relationships', 'aggregator_settlements',
+  'dispatch_jobs', 'job_offers', 'operator_ratings'
+]) AS t;
+
+SELECT pg_temp.tm_own(:'notification_user', t) FROM unnest(ARRAY[
+  'campaign_recipients', 'campaigns', 'campaign_suppressions',
+  'notification_delivery_log', 'whatsapp_accounts',
+  'whatsapp_conversation_messages', 'whatsapp_conversations'
+]) AS t;
+
+-- Reads across services. Every one of these is a service reaching into
+-- another's data, so each needs a reason; remove a line when its reader
+-- moves to an API call.
+
+-- Admin portal device, tenant and dashboard views.
+SELECT pg_temp.tm_grant('SELECT', 'fleet_devices', :'auth_user');
+SELECT pg_temp.tm_grant('SELECT', 'fleet_drivers', :'auth_user');
+SELECT pg_temp.tm_grant('SELECT', 'fleet_vehicles', :'auth_user');
+-- Admin portal reviews and advances tenant device setup requests.
+SELECT pg_temp.tm_grant('SELECT, UPDATE', 'fleet_device_setup_requests', :'auth_user');
+-- Fleet enforces plan quotas when vehicles, drivers and devices are added.
+SELECT pg_temp.tm_grant('SELECT', 'plan_entitlements', :'fleet_user');
+SELECT pg_temp.tm_grant('SELECT', 'system_subscription_plans', :'fleet_user');
+SELECT pg_temp.tm_grant('SELECT', 'system_tenant_onboardings', :'fleet_user');
+
+SELECT pg_temp.tm_report_unclaimed();

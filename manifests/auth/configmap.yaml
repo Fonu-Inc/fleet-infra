@@ -7,6 +7,7 @@ data:
   AUTH_PORT: "3001"
   PERSISTENCE_BACKEND: mikro-orm
   NATS_URL: nats://nats:4222
+  NATS_USER: auth
   NATS_STREAM: truckmoov_events
   REDIS_HOST: redis
   REDIS_PORT: "6379"

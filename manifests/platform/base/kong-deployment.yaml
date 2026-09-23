@@ -31,10 +31,13 @@ spec:
             capabilities:
               drop:
                 - ALL
-          envFrom:
-            - secretRef:
-                name: truckmoov-platform-secrets
-                optional: true
+          env:
+            - name: KONG_CORS_ORIGINS
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: KONG_CORS_ORIGINS
+                  optional: true
           command:
             - /bin/sh
             - -c
@@ -97,10 +100,8 @@ spec:
             # exposes this port, as a second, independent layer.
             - name: KONG_ADMIN_LISTEN
               value: 127.0.0.1:8001
-          envFrom:
-            - secretRef:
-                name: truckmoov-platform-secrets
-                optional: true
+          # No secrets: the gateway is the one pod facing the internet, and
+          # its config is a rendered file, so it has nothing to read them for.
           # Starting defaults matching the other lightweight services in this
           # fleet — tune with real traffic data, not profiled against load.
           resources:
