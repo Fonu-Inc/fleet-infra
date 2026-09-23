@@ -140,6 +140,19 @@ data:
             paths: ["/grafana"]
             strip_path: false
             preserve_host: true
+      # Service-to-service and scrape endpoints. Callers reach them on the cluster
+      # network; from outside they answer exactly like a path Kong has no route for.
+      - name: blocked-internal
+        url: http://127.0.0.1:1
+        routes:
+          - name: blocked-internal-route
+            paths: ["/auth/internal", "/fleet/internal", "/auth/metrics", "/fleet/metrics"]
+            strip_path: false
+        plugins:
+          - name: request-termination
+            config:
+              status_code: 404
+              message: "no Route matched with those values"
     plugins:
       # Local-default CORS policy for web client -> Kong API calls.
       # Tighten `origins` per environment before production rollout.
