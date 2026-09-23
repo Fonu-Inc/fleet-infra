@@ -45,7 +45,7 @@ kind: NetworkPolicy
 metadata:
   name: auth-service-ingress
 spec:
-  # fleet reads entitlements, storage and the device catalog; dispatch reads entitlements; notification reads alert settings and charges usage.
+  # fleet reads entitlements, storage and the device catalog; dispatch reads entitlements; notification reads alert settings and charges usage; every service checks users' current access.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: auth-service
@@ -65,6 +65,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: notification-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracking-service
       ports:
         - protocol: TCP
           port: 3001
