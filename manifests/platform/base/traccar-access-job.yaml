@@ -28,10 +28,9 @@ spec:
               drop:
                 - ALL
           env:
-            # report prints every change without making it; switch to
-            # enforce once fleet's secret carries its own Traccar login.
+            # enforce creates fleet's Traccar user and links devices; it only adds.
             - name: TRACCAR_ACCESS_MODE
-              value: report
+              value: enforce
             - name: TRACCAR_URL
               value: http://traccar:8082
             - name: TRACCAR_ADMIN_EMAIL
