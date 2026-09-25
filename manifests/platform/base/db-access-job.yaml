@@ -32,7 +32,7 @@ spec:
             # once the report shows every table claimed. Service logins come
             # from stg_platform so roles exist before any service switches to them.
             - name: DB_ACCESS_MODE
-              value: report
+              value: enforce
             - name: POSTGRES_DB
               valueFrom:
                 secretKeyRef:
