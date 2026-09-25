@@ -29,8 +29,8 @@ spec:
                 - ALL
           env:
             # report prints every change without making it. Switch to enforce
-            # once the report shows every table claimed and each service's
-            # secret carries its own login.
+            # once the report shows every table claimed. Service logins come
+            # from stg_platform so roles exist before any service switches to them.
             - name: DB_ACCESS_MODE
               value: report
             - name: POSTGRES_DB
@@ -66,62 +66,62 @@ spec:
             - name: AUTH_USER
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-auth-secrets
-                  key: POSTGRES_USER
+                  name: truckmoov-platform-secrets
+                  key: AUTH_DB_ROLE_USER
                   optional: true
             - name: AUTH_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-auth-secrets
-                  key: POSTGRES_PASSWORD
+                  name: truckmoov-platform-secrets
+                  key: AUTH_DB_ROLE_PASSWORD
                   optional: true
             - name: FLEET_USER
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-fleet-secrets
-                  key: POSTGRES_USER
+                  name: truckmoov-platform-secrets
+                  key: FLEET_DB_ROLE_USER
                   optional: true
             - name: FLEET_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-fleet-secrets
-                  key: POSTGRES_PASSWORD
+                  name: truckmoov-platform-secrets
+                  key: FLEET_DB_ROLE_PASSWORD
                   optional: true
             - name: DISPATCH_USER
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-dispatch-secrets
-                  key: POSTGRES_USER
+                  name: truckmoov-platform-secrets
+                  key: DISPATCH_DB_ROLE_USER
                   optional: true
             - name: DISPATCH_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-dispatch-secrets
-                  key: POSTGRES_PASSWORD
+                  name: truckmoov-platform-secrets
+                  key: DISPATCH_DB_ROLE_PASSWORD
                   optional: true
             - name: NOTIFICATION_USER
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-notification-secrets
-                  key: POSTGRES_USER
+                  name: truckmoov-platform-secrets
+                  key: NOTIFICATION_DB_ROLE_USER
                   optional: true
             - name: NOTIFICATION_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-notification-secrets
-                  key: POSTGRES_PASSWORD
+                  name: truckmoov-platform-secrets
+                  key: NOTIFICATION_DB_ROLE_PASSWORD
                   optional: true
             - name: TRACCAR_USER
               valueFrom:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
-                  key: TRACCAR_DB_USER
+                  key: TRACCAR_DB_ROLE_USER
                   optional: true
             - name: TRACCAR_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
-                  key: TRACCAR_DB_PASSWORD
+                  key: TRACCAR_DB_ROLE_PASSWORD
                   optional: true
             - name: TIMESCALE_ADMIN_USER
               valueFrom:
@@ -136,14 +136,14 @@ spec:
             - name: TRACKING_USER
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-tracking-secrets
-                  key: TIMESCALE_USER
+                  name: truckmoov-platform-secrets
+                  key: TRACKING_DB_ROLE_USER
                   optional: true
             - name: TRACKING_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: truckmoov-tracking-secrets
-                  key: TIMESCALE_PASSWORD
+                  name: truckmoov-platform-secrets
+                  key: TRACKING_DB_ROLE_PASSWORD
                   optional: true
           volumeMounts:
             - name: sql
