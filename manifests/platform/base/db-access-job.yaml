@@ -34,7 +34,10 @@ spec:
             - name: DB_ACCESS_MODE
               value: report
             - name: POSTGRES_DB
-              value: truckmoov
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: POSTGRES_DB
             - name: TRACCAR_DB_NAME
               value: traccar
             - name: TIMESCALE_HOST
