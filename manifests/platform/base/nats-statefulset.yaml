@@ -46,11 +46,6 @@ spec:
                 fieldRef:
                   fieldPath: metadata.name
             # One login per service; see nats/nats.conf for what each may do.
-            - name: NATS_LEGACY_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: truckmoov-platform-secrets
-                  key: NATS_LEGACY_PASSWORD
             - name: NATS_AUTH_PASSWORD
               valueFrom:
                 secretKeyRef:
