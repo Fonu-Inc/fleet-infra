@@ -18,5 +18,5 @@ data:
   REDIS_DB: "0"
   WHATSAPP_API_BASE_URL: https://graph.facebook.com/v18.0
   WHATSAPP_APP_ID: replace-me
-  SMS_SERVICE_URL: https://example-dotgo-host
-  SMS_SERVICE_SENDER_ID: Truckmoov
+  DOTGO_BASE_URL: https://konnect.dotgo.com
+  DOTGO_TRANSACTIONAL_SENDER_MASK: FONU
