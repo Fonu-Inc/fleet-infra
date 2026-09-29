@@ -226,6 +226,12 @@ data:
             - Idempotency-Key
             # The vehicles list names the tab it is rendering in this header.
             - tabs
+            # Every call the onboarding applicant makes after creating the
+            # draft carries the draft token in this header, so a browser
+            # preflight has to be allowed to send it or the whole /apply flow
+            # is blocked. It is a per-application credential the applicant
+            # already holds, unlike x-user-role below.
+            - X-Application-Token
             # x-user-role and x-tenant-id are deliberately absent. Both are
             # injected downstream from a verified JWT claim, so a client never
             # needs to send either, and accepting them would invite a caller to
