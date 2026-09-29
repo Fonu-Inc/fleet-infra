@@ -20,3 +20,6 @@ data:
   WHATSAPP_APP_ID: replace-me
   DOTGO_BASE_URL: https://konnect.dotgo.com
   DOTGO_TRANSACTIONAL_SENDER_MASK: FONU
+  # Dotgo posts delivery receipts here. The route also needs DOTGO_WEBHOOK_SECRET
+  # (from Doppler) and refuses every request without it.
+  DOTGO_CALLBACK_URL: https://dev-api.truckmoov.com/notify/sms/webhook
