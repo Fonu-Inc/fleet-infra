@@ -16,3 +16,4 @@ data:
   SMS_TRANSPORT: "null"
   SENTRY_ENVIRONMENT: production
   FLEET_SERVICE_URL: http://fleet-service:3002
+  AUDIT_TRUSTED_PROXIES: "10.42.0.0/16"
