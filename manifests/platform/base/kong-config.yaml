@@ -195,7 +195,22 @@ data:
           - name: request-termination
             config:
               status_code: 404
-              message: "no Route matched with those values"
+              content_type: application/json
+              body: '{"status":false,"message":"not found","error":"Not Found","statusCode":404}'
+      # Every path no service claims. Kong's own 404 body would break the
+      # response contract and tell a caller this is the gateway answering.
+      - name: unmatched-route-service
+        url: http://127.0.0.1:1
+        routes:
+          - name: unmatched-route
+            paths: ["/"]
+            strip_path: false
+        plugins:
+          - name: request-termination
+            config:
+              status_code: 404
+              content_type: application/json
+              body: '{"status":false,"message":"not found","error":"Not Found","statusCode":404}'
     plugins:
       # Local-default CORS policy for web client -> Kong API calls.
       # Tighten `origins` per environment before production rollout.
