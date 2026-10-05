@@ -15,3 +15,7 @@ data:
   POSTGRES_SSLMODE: disable
   ROUTE_SOLVER_ADDR: route-solver-service:50051
   VALHALLA_URL: http://valhalla:8002
+  # Prepared authz switches (safe default). Flip to "enforce" in Doppler
+  # after log soak — Doppler secret envFrom overrides these. Order: permissions first, then portal.
+  PERMISSION_ENFORCEMENT: "log"
+  PORTAL_ENFORCEMENT: "log"

@@ -22,3 +22,7 @@ data:
   # Dotgo posts delivery receipts here. The route also needs DOTGO_WEBHOOK_SECRET
   # (from Doppler) and refuses every request without it.
   DOTGO_CALLBACK_URL: https://dev-api.truckmoov.com/notify/sms/webhook
+  # Prepared authz switches (safe default). Flip to "enforce" in Doppler
+  # after log soak — Doppler secret envFrom overrides these. Order: permissions first, then portal.
+  PERMISSION_ENFORCEMENT: "log"
+  PORTAL_ENFORCEMENT: "log"

@@ -189,7 +189,7 @@ data:
         url: http://127.0.0.1:1
         routes:
           - name: blocked-internal-route
-            paths: ["/auth/internal", "/fleet/internal", "/auth/metrics", "/fleet/metrics"]
+            paths: ["/auth/internal", "/fleet/internal", "/tracking/internal", "/notify/internal", "/dispatch/internal", "/auth/metrics", "/fleet/metrics"]
             strip_path: false
         plugins:
           - name: request-termination
