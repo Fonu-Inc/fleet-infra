@@ -1,6 +1,10 @@
 -- The shared application database. Each service owns its own tables and is
 -- granted the few it reads from another service, listed at the bottom.
 
+-- Fleet's spatial queries need PostGIS, and service logins cannot install it.
+-- Fleet's migration refuses to run until this has.
+SELECT pg_temp.tm_apply('CREATE EXTENSION IF NOT EXISTS postgis');
+
 SELECT pg_temp.tm_login_role(:'auth_user', :'auth_password');
 SELECT pg_temp.tm_login_role(:'fleet_user', :'fleet_password');
 SELECT pg_temp.tm_login_role(:'dispatch_user', :'dispatch_password');

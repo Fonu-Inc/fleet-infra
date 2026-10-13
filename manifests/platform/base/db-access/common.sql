@@ -63,6 +63,8 @@ BEGIN
       AND pg_get_userbyid(c.relowner) = current_user
       AND NOT (c.relkind = 'S' AND EXISTS (
         SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype IN ('a', 'i')))
+      -- Extension objects such as PostGIS's spatial_ref_sys belong to the admin by design.
+      AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype = 'e')
     ORDER BY c.relname
   LOOP
     RAISE WARNING 'unclaimed, still owned by admin: %', t.relname;

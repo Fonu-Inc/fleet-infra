@@ -13,3 +13,5 @@ data:
   TIMESCALE_HOST: timescaledb
   TIMESCALE_PORT: "5432"
   TIMESCALE_DB: telemetry
+  VALHALLA_URL: http://valhalla:8002
+  TRACKING_ROAD_MATCH_ENABLED: "true"

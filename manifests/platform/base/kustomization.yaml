@@ -86,6 +86,8 @@ resources:
   - valhalla-pvc.yaml
   - valhalla-deployment.yaml
   - valhalla-service.yaml
+  - valhalla-refresh-rbac.yaml
+  - valhalla-refresh-cronjob.yaml
   - traccar-configmap.yaml
   - traccar-pvc.yaml
   - traccar-db-init-job.yaml

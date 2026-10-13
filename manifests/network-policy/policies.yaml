@@ -379,7 +379,7 @@ kind: NetworkPolicy
 metadata:
   name: valhalla-ingress
 spec:
-  # Route shaping.
+  # dispatch shapes routes; tracking map-matches positions.
   podSelector:
     matchLabels:
       app: valhalla
@@ -390,6 +390,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: dispatch-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracking-service
       ports:
         - protocol: TCP
           port: 8002
