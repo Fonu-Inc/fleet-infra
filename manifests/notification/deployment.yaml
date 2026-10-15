@@ -32,6 +32,12 @@ spec:
                 name: truckmoov-notification-config
             - secretRef:
                 name: truckmoov-notification-secrets
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: REDIS_PASSWORD
           readinessProbe:
             httpGet:
               path: /notify/ready

@@ -33,6 +33,12 @@ spec:
                 name: truckmoov-tracking-config
             - secretRef:
                 name: truckmoov-tracking-secrets
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: REDIS_PASSWORD
           readinessProbe:
             httpGet:
               path: /tracking/ready
