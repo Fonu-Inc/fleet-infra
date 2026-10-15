@@ -22,3 +22,7 @@ spec:
                   audience: auth
                   expirationSeconds: 3600
                   path: auth/token
+              - serviceAccountToken:
+                  audience: fleet
+                  expirationSeconds: 3600
+                  path: fleet/token
