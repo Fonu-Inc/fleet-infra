@@ -35,6 +35,14 @@ spec:
             - redis-server
             - --appendonly
             - "yes"
+            - --requirepass
+            - $(REDIS_PASSWORD)
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: REDIS_PASSWORD
           # Starting defaults, sized above the general baseline for the
           # in-memory working set — tune with real usage data.
           resources:

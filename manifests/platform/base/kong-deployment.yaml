@@ -18,63 +18,6 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
-      initContainers:
-        # Kong reads a static file, so the CORS origins are rendered into it
-        # before Kong starts. KONG_CORS_ORIGINS arrives from Doppler as plain
-        # comma-separated URLs; each becomes an anchored, escaped pattern here,
-        # because Kong matches every origin as a regular expression and a bare
-        # "https://dev.truckmoov.com" would also match a suffix domain.
-        - name: render-kong-config
-          image: kong:3.6.1@sha256:a42d2b4503e7b6674ca7914883bdb0d2274b806b0e397a6af28d1dd57aafce4e
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          env:
-            - name: KONG_CORS_ORIGINS
-              valueFrom:
-                secretKeyRef:
-                  name: truckmoov-platform-secrets
-                  key: KONG_CORS_ORIGINS
-                  optional: true
-          command:
-            - /bin/sh
-            - -c
-            - |
-              set -eu
-
-              origins="${KONG_CORS_ORIGINS:-}"
-              if [ -z "$origins" ]; then
-                echo "KONG_CORS_ORIGINS is not set; refusing to start with no CORS policy" >&2
-                exit 1
-              fi
-
-              rendered=""
-              old_ifs="$IFS"
-              IFS=','
-              for origin in $origins; do
-                IFS="$old_ifs"
-                trimmed=$(printf '%s' "$origin" | tr -d '[:space:]')
-                if [ -n "$trimmed" ]; then
-                  escaped=$(printf '%s' "$trimmed" | sed -e 's#\\#\\\\#g' -e 's#\.#\\.#g' -e 's#\*#\\*#g' -e 's#+#\\+#g' -e 's#?#\\?#g' -e 's#\^#\\^#g' -e 's#\$#\\$#g' -e 's#(#\\(#g' -e 's#)#\\)#g' -e 's#\[#\\[#g' -e 's#\]#\\]#g' -e 's#{#\\{#g' -e 's#}#\\}#g' -e 's#|#\\|#g')
-                  entry="'^${escaped}\$'"
-                  if [ -z "$rendered" ]; then rendered="$entry"; else rendered="${rendered},${entry}"; fi
-                fi
-                IFS=','
-              done
-              IFS="$old_ifs"
-
-              # sed reads backslash and & specially in replacement text, so the
-              # escaping built above has to survive being handed to sed.
-              for_sed=$(printf '%s' "$rendered" | sed -e 's#\\#\\\\#g' -e 's#&#\\&#g')
-              sed "s|__CORS_ORIGINS__|[${for_sed}]|" /etc/kong-tpl/kong.yml.tpl > /etc/kong/kong.yml
-              echo "rendered kong.yml with origins [${rendered}]"
-          volumeMounts:
-            - name: kong-config-tpl
-              mountPath: /etc/kong-tpl
-            - name: kong-config
-              mountPath: /etc/kong
       containers:
         - name: kong
           image: kong:3.6.1@sha256:a42d2b4503e7b6674ca7914883bdb0d2274b806b0e397a6af28d1dd57aafce4e
@@ -100,18 +43,6 @@ spec:
             # exposes this port, as a second, independent layer.
             - name: KONG_ADMIN_LISTEN
               value: 127.0.0.1:8001
-            # The hop in front of Kong sits inside the cluster network and
-            # sends the caller in X-Forwarded-For. Trusting only that range
-            # lets Kong read the real client from the header instead of
-            # reporting the hop's address, which made every user share one IP.
-            - name: KONG_TRUSTED_IPS
-              value: 10.42.0.0/16,10.43.0.0/16,127.0.0.1
-            - name: KONG_REAL_IP_HEADER
-              value: X-Forwarded-For
-            - name: KONG_REAL_IP_RECURSIVE
-              value: "on"
-          # No secrets: the gateway is the one pod facing the internet, and
-          # its config is a rendered file, so it has nothing to read them for.
           # Starting defaults matching the other lightweight services in this
           # fleet — tune with real traffic data, not profiled against load.
           resources:
@@ -125,13 +56,9 @@ spec:
             - name: kong-config
               mountPath: /etc/kong
       volumes:
-        # The rendered file is written here by the initContainer and read by
-        # Kong. It cannot be the ConfigMap mount, which is read-only.
         - name: kong-config
-          emptyDir: {}
-        - name: kong-config-tpl
           configMap:
             name: kong-declarative-config
             items:
-              - key: kong.yml.tpl
-                path: kong.yml.tpl
+              - key: kong.yml
+                path: kong.yml

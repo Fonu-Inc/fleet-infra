@@ -28,6 +28,11 @@ configMapGenerator:
       - truckmoov-overview.json=grafana/dashboards/truckmoov-overview.json
       - truckmoov-logs.json=grafana/dashboards/truckmoov-logs.json
       - truckmoov-system-logs.json=grafana/dashboards/truckmoov-system-logs.json
+  - name: kong-declarative-config
+    options:
+      disableNameSuffixHash: true
+    files:
+      - kong.yml=kong/kong.yml
   - name: loki-config
     options:
       disableNameSuffixHash: true
@@ -38,25 +43,6 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - config.yaml=observability/promtail/k8s-config.yaml
-  - name: db-access-sql
-    options:
-      disableNameSuffixHash: true
-    files:
-      - run.sh=db-access/run.sh
-      - common.sql=db-access/common.sql
-      - main.sql=db-access/main.sql
-      - traccar.sql=db-access/traccar.sql
-      - telemetry.sql=db-access/telemetry.sql
-  - name: nats-config
-    options:
-      disableNameSuffixHash: true
-    files:
-      - nats.conf=nats/nats.conf
-  - name: traccar-access-script
-    options:
-      disableNameSuffixHash: true
-    files:
-      - provision.py=traccar-access/provision.py
 resources:
   - namespace.yaml
   - api-docs-portal-deployment.yaml
@@ -70,9 +56,7 @@ resources:
   - promtail-serviceaccount.yaml
   - promtail-clusterrole.yaml
   - promtail-clusterrolebinding.yaml
-  - service-issuer-discovery.yaml
   - promtail-daemonset.yaml
-  - kong-config.yaml
   - kong-deployment.yaml
   - kong-service.yaml
   - nats-statefulset.yaml
@@ -86,12 +70,8 @@ resources:
   - valhalla-pvc.yaml
   - valhalla-deployment.yaml
   - valhalla-service.yaml
-  - valhalla-refresh-rbac.yaml
-  - valhalla-refresh-cronjob.yaml
   - traccar-configmap.yaml
   - traccar-pvc.yaml
   - traccar-db-init-job.yaml
-  - db-access-job.yaml
   - traccar-deployment.yaml
-  - traccar-access-job.yaml
   - traccar-service.yaml
