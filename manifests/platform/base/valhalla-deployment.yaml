@@ -5,7 +5,11 @@ metadata:
   labels:
     app: valhalla
 spec:
+  # One replica: the tile data is a ReadWriteOnce PVC, so a second pod scheduled
+  # on another node cannot attach it and stays Pending.
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: valhalla
@@ -15,21 +19,52 @@ spec:
         app: valhalla
     spec:
       initContainers:
+        # Fetches a newer extract only on a rollout restart (valhalla-tile-refresh
+        # CronJob), so a reschedule never starts an unplanned tile build. A new
+        # extract drops the hash file and tar, which makes the image rebuild.
         - name: nigeria-extract-init
           image: curlimages/curl:8.7.1
           imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsUser: 0
+          env:
+            - name: REFRESH_REQUESTED_AT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['kubectl.kubernetes.io/restartedAt']
           command:
             - sh
             - -c
             - |
               set -eu
               cd /custom_files
-              if [ -f nigeria-latest.osm.pbf ]; then
-                echo "Nigeria extract already exists, skipping download"
+              pbf=nigeria-latest.osm.pbf
+              tmp=$pbf.download
+              url=https://download.geofabrik.de/africa/$pbf
+              fetch() { curl -fsSL -R --connect-timeout 30 --max-time 3600 "$@" -o "$tmp" "$url"; }
+              rm -f "$tmp"
+              if [ ! -f "$pbf" ]; then
+                fetch
+                mv "$tmp" "$pbf"
                 exit 0
               fi
-              curl -fsSL -o nigeria-latest.osm.pbf.part https://download.geofabrik.de/africa/nigeria-latest.osm.pbf
-              mv nigeria-latest.osm.pbf.part nigeria-latest.osm.pbf
+              if [ -z "$REFRESH_REQUESTED_AT" ] || [ "$REFRESH_REQUESTED_AT" = "$(cat .osm-refresh 2>/dev/null)" ]; then
+                echo "No refresh requested, keeping the current extract"
+                exit 0
+              fi
+              echo "$REFRESH_REQUESTED_AT" > .osm-refresh
+              if ! fetch -z "$pbf"; then
+                echo "Download failed, keeping the current extract"
+                rm -f "$tmp"
+                exit 0
+              fi
+              if [ ! -s "$tmp" ]; then
+                echo "Extract unchanged, no rebuild"
+                exit 0
+              fi
+              echo "Newer extract downloaded, tiles will rebuild"
+              rm -f file_hashes.txt nigeria-latest.tar
+              mv "$tmp" "$pbf"
           volumeMounts:
             - name: valhalla-data
               mountPath: /custom_files
@@ -46,6 +81,29 @@ spec:
               value: nigeria-latest
           ports:
             - containerPort: 8002
+          # A full tile build runs before the server starts. Allow 3 h: a
+          # build killed by this probe restarts from scratch and would loop.
+          startupProbe:
+            httpGet:
+              path: /status
+              port: 8002
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 360
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: 8002
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /status
+              port: 8002
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
           volumeMounts:
             - name: valhalla-data
               mountPath: /custom_files

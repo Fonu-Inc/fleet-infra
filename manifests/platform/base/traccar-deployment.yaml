@@ -30,10 +30,16 @@ spec:
                 -e "s|\${POSTGRES_USER}|${POSTGRES_USER}|g" \
                 -e "s|\${POSTGRES_PASSWORD}|${POSTGRES_PASSWORD}|g" \
                 -e "s|\${TRACCAR_DB_NAME}|${TRACCAR_DB_NAME}|g" \
+                -e "s|\${GPS_API_KEY}|${GPS_API_KEY}|g" \
                 /tmpl/traccar.xml.tmpl > /rendered/traccar.xml
           env:
             - name: TRACCAR_DB_NAME
               value: traccar
+            - name: GPS_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: GPS_API_KEY
             - name: POSTGRES_HOST
               valueFrom:
                 secretKeyRef:
@@ -48,12 +54,12 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
-                  key: POSTGRES_USER
+                  key: TRACCAR_DB_USER
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
-                  key: POSTGRES_PASSWORD
+                  key: TRACCAR_DB_PASSWORD
           volumeMounts:
             - name: config-tmpl
               mountPath: /tmpl

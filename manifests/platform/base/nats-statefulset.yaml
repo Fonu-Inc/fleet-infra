@@ -27,6 +27,8 @@ spec:
               drop:
                 - ALL
           args:
+            - "-c"
+            - "/etc/nats/nats.conf"
             - "-js"
             - "-sd"
             - "/data"
@@ -43,6 +45,37 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
+            # One login per service; see nats/nats.conf for what each may do.
+            - name: NATS_AUTH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: NATS_AUTH_PASSWORD
+            - name: NATS_FLEET_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: NATS_FLEET_PASSWORD
+            - name: NATS_DISPATCH_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: NATS_DISPATCH_PASSWORD
+            - name: NATS_NOTIFICATION_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: NATS_NOTIFICATION_PASSWORD
+            - name: NATS_TRACKING_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: NATS_TRACKING_PASSWORD
+            - name: NATS_REALTIME_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: NATS_REALTIME_PASSWORD
           ports:
             - containerPort: 4222
             - containerPort: 8222
@@ -51,6 +84,13 @@ spec:
           volumeMounts:
             - mountPath: /data
               name: nats-data
+            - mountPath: /etc/nats
+              name: nats-config
+              readOnly: true
+      volumes:
+        - name: nats-config
+          configMap:
+            name: nats-config
   volumeClaimTemplates:
     - metadata:
         name: nats-data
