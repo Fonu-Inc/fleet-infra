@@ -77,7 +77,7 @@ kind: NetworkPolicy
 metadata:
   name: fleet-service-ingress
 spec:
-  # auth reads fleet facts for the admin portal; dispatch reads tenant counts; notification hands WhatsApp waybills to fleet.
+  # auth reads fleet facts for the admin portal; dispatch reads tenant counts; notification hands WhatsApp waybills to fleet; tracking reads device identities and suspended devices.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: fleet-service
@@ -97,6 +97,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: notification-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: tracking-service
       ports:
         - protocol: TCP
           port: 3002
