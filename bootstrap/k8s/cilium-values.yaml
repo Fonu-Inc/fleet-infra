@@ -1,0 +1,12 @@
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList:
+      - 10.42.0.0/16
+    clusterPoolIPv4MaskSize: 24
+kubeProxyReplacement: false
+operator:
+  replicas: 1
+hubble:
+  relay:
+    enabled: true
