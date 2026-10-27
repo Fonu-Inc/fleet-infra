@@ -12,7 +12,6 @@ One playbook builds truckmoov either on **your own machine** (to test a change) 
     truckmoov-services-ts/     auth, fleet, realtime
     truckmoov-services-go/     tracking, dispatch, notification
     truckmoov-services-py/     route-solver
-    truckmoov-console-service/ console-service
   ```
   You only need the repos of the apps you run. If yours live elsewhere, add `-e src_dir=/path/to/some-folder`.
 - **Secrets**, one of:
@@ -45,7 +44,7 @@ The first run takes a while: it installs kind, kubectl and Helm (and Colima on a
 | Delete the local cluster | `... -e state=absent`. Also revokes the Doppler tokens it created, so they don't pile up |
 | Read an app's logs | `kubectl -n truckmoov logs deploy/fleet-service -f` |
 
-App names: `auth`, `fleet`, `realtime`, `tracking`, `dispatch`, `notification`, `route-solver`, `console-service`. The default is `apps=all`, which is every app except `console-service` (not being worked on). Name it to include it, for example `apps=all` will not start it but `apps=auth,console-service` will.
+App names: `auth`, `fleet`, `realtime`, `tracking`, `dispatch`, `notification`, `route-solver`. The default is `apps=all`.
 
 When you select only some apps, include the ones they call. For example, tracking reads from auth and fleet.
 
@@ -69,8 +68,6 @@ Put one file per name in `ansible/env/` (git ignores that folder):
 | `tracking.env` | `stg_tracking` |
 | `dispatch.env` | `stg_dispatch` |
 | `notification.env` | `stg_notification` |
-| `console-service.env` | `stg` |
-
 You need `platform.env` plus one file per app you run (route-solver needs none). The playbook stops and names any file that is missing.
 
 To start from the dev values and then edit them:

@@ -4,8 +4,7 @@
 #   Local:  ansible-playbook -i localhost, ansible/site.yml
 # Options (-e name=value):
 #   apps=all (default) or a comma list of: auth, fleet, realtime, tracking, dispatch,
-#        notification, route-solver, console-service. all leaves out console-service,
-#        which is not being worked on; name it to include it.
+#        notification, route-solver.
 #   env_source=doppler|env  Where secrets come from; asked when not given. doppler reads the stg
 #        configs and needs `doppler login`. env reads ansible/env/<name>.env: one file for
 #        "platform" and one per selected app, holding the keys of the matching Doppler config.
@@ -25,8 +24,8 @@
     gitops: "{{ playbook_dir }}/.."
     bootstrap: "{{ gitops }}/bootstrap"
     kubeconfig: "{{ (lookup('env', 'HOME') ~ '/.kube/truckmoov-local') if is_local else '/etc/kubernetes/admin.conf' }}"
-    all_apps: [auth, fleet, realtime, tracking, dispatch, notification, route-solver, console-service]
-    selected_apps: "{{ (all_apps | reject('eq', 'console-service') | list) if (apps | default('all')) == 'all' else (apps | split(',') | map('trim') | list) }}"
+    all_apps: [auth, fleet, realtime, tracking, dispatch, notification, route-solver]
+    selected_apps: "{{ all_apps if (apps | default('all')) == 'all' else (apps | split(',') | map('trim') | list) }}"
     k8s_minor: "1.36"
     k8s_version: "1.36.4"
     helm_version: v4.3.1
@@ -45,7 +44,6 @@
       tracking: { secret: doppler-token-tracking, config: stg_tracking, cr: doppler-secrets/tracking-secret.yaml }
       notification: { secret: doppler-token-notification, config: stg_notification, cr: doppler-secrets/notification-secret.yaml }
       dispatch: { secret: doppler-token-dispatch, config: stg_dispatch, cr: platform/overlays/dev/doppler-dispatch-secret.yaml }
-      console-service: { secret: doppler-token-secret, config: stg, cr: doppler-secrets/console-service-secret.yaml }
     app_builds:
       auth: { repo: truckmoov-services-ts, dockerfile: Dockerfile.auth, context: . }
       fleet: { repo: truckmoov-services-ts, dockerfile: Dockerfile.fleet, context: . }
@@ -54,7 +52,6 @@
       dispatch: { repo: truckmoov-services-go, dockerfile: Dockerfile.dispatch, context: . }
       notification: { repo: truckmoov-services-go, dockerfile: Dockerfile.notification, context: . }
       route-solver: { repo: truckmoov-services-py, dockerfile: route-solver/Dockerfile, context: route-solver }
-      console-service: { repo: truckmoov-console-service, dockerfile: Dockerfile, context: . }
     # Set by Ansible, not ArgoCD, so a git push cannot remove it.
     admission_policy: |
       apiVersion: admissionregistration.k8s.io/v1
