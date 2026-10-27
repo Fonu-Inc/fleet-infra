@@ -1,0 +1,112 @@
+# Steps shared by the server and local builds, once a bare cluster exists.
+- name: Cilium
+  ansible.builtin.command: >-
+    helm upgrade --install cilium cilium --repo https://helm.cilium.io
+    --version {{ cilium_version }} -n kube-system -f {{ cilium_values }} --wait --timeout 10m
+  changed_when: true
+
+- name: Node is Ready
+  ansible.builtin.command: kubectl wait --for=condition=Ready node --all --timeout=300s
+  changed_when: false
+
+- name: Namespaces
+  ansible.builtin.command: kubectl apply -f -
+  args:
+    stdin: "{{ {'apiVersion': 'v1', 'kind': 'List', 'items': namespaces} | to_json }}"
+  vars:
+    namespaces:
+      - { apiVersion: v1, kind: Namespace, metadata: { name: truckmoov } }
+      - { apiVersion: v1, kind: Namespace, metadata: { name: doppler-operator-system } }
+  changed_when: false
+
+- name: Pod rules for the truckmoov namespace
+  ansible.builtin.command: kubectl apply -f -
+  args:
+    stdin: "{{ admission_policy }}"
+  changed_when: false
+
+- name: Secrets from Doppler
+  when: secrets_from == 'doppler'
+  vars:
+    needed: "{{ (doppler_map | dict2items) if not is_local else (doppler_map | dict2items | selectattr('key', 'in', ['platform'] + selected_apps) | list) }}"
+  block:
+    - name: Doppler token secrets already in the cluster
+      ansible.builtin.command: kubectl -n doppler-operator-system get secrets -o name
+      register: existing_tokens
+      changed_when: false
+
+    - name: Create a Doppler service token for each missing secret
+      delegate_to: localhost
+      become: false
+      ansible.builtin.command: >-
+        doppler configs tokens create k8s-{{ item.value.config }}-{{ ansible_date_time.date }}
+        -p truckmoov -c {{ item.value.config }} --plain
+      loop: "{{ needed }}"
+      when: ("secret/" ~ item.value.secret) not in existing_tokens.stdout_lines
+      register: new_tokens
+      changed_when: true
+      no_log: true
+
+    - name: Store the tokens for the operator
+      ansible.builtin.command: kubectl -n doppler-operator-system apply -f -
+      args:
+        stdin: "{{ token_secret | to_json }}"
+      vars:
+        token_secret:
+          apiVersion: v1
+          kind: Secret
+          metadata:
+            name: "{{ item.item.value.secret }}"
+          stringData:
+            serviceToken: "{{ item.stdout | trim }}"
+      loop: "{{ new_tokens.results }}"
+      when: item.stdout is defined
+      changed_when: true
+      no_log: true
+
+    # On the server ArgoCD installs the operator and these definitions from git.
+    - name: Doppler operator (local)
+      ansible.builtin.command: kubectl apply --server-side -f {{ gitops }}/manifests/doppler-operator/operator.yaml
+      when: is_local
+      changed_when: true
+
+    - name: Doppler secret type is ready (local)
+      ansible.builtin.command: kubectl wait --for=condition=Established crd/dopplersecrets.secrets.doppler.com --timeout=60s
+      when: is_local
+      changed_when: false
+
+    - name: Doppler secret definitions for the platform and selected apps (local)
+      ansible.builtin.command: kubectl apply -f {{ gitops }}/manifests/{{ item.value.cr }}
+      loop: "{{ needed }}"
+      when: is_local
+      changed_when: true
+
+- name: Secrets from .env files
+  when: secrets_from == 'env'
+  vars:
+    env_names: "{{ ['platform'] + (selected_apps | select('in', doppler_map.keys()) | list) }}"
+  block:
+    - name: Find the .env files
+      delegate_to: localhost
+      become: false
+      ansible.builtin.stat:
+        path: "{{ gitops }}/ansible/env/{{ item }}.env"
+      loop: "{{ env_names }}"
+      register: env_files
+
+    - name: Every needed .env file exists
+      ansible.builtin.assert:
+        that: env_files.results | rejectattr('stat.exists') | list | length == 0
+        fail_msg: "missing in ansible/env: {{ env_files.results | rejectattr('stat.exists') | map(attribute='item') | join('.env, ') }}.env"
+
+    - name: Secrets from the .env files
+      ansible.builtin.shell: >-
+        set -o pipefail;
+        kubectl -n truckmoov create secret generic truckmoov-{{ item }}-secrets
+        --from-env-file={{ gitops }}/ansible/env/{{ item }}.env --dry-run=client -o yaml
+        | kubectl apply -f -
+      args:
+        executable: /bin/bash
+      loop: "{{ env_names }}"
+      changed_when: true
+      no_log: true

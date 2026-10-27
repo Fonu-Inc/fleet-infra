@@ -1,0 +1,161 @@
+# Local build: kind (Kubernetes in Docker, on the machine's own resources), with the
+# selected apps built from the developer's checkout and Kong on http://localhost:30081.
+- name: Delete the local cluster
+  when: (state | default('present')) == 'absent'
+  block:
+    - name: Delete it
+      ansible.builtin.command: kind delete cluster --name truckmoov --kubeconfig {{ kubeconfig }}
+      changed_when: true
+
+    - name: Nothing else to do
+      ansible.builtin.meta: end_host
+
+- name: Is Docker running
+  ansible.builtin.command: docker info
+  register: docker_info
+  changed_when: false
+  failed_when: false
+
+- name: Tools on macOS
+  when: ansible_system == 'Darwin'
+  block:
+    - name: Docker through Colima, when no Docker is running
+      ansible.builtin.command: brew install colima docker
+      when: docker_info.rc != 0
+      changed_when: true
+
+    - name: Start Colima
+      ansible.builtin.command: colima start --cpu 4 --memory 8 --disk 60
+      when: docker_info.rc != 0
+      changed_when: true
+
+    # shortcut: brew installs its current kind, kubectl and helm rather than pinned versions; pin with a Brewfile if they drift apart
+    - name: Kind, kubectl and Helm
+      ansible.builtin.command: brew install kind kubectl helm
+      register: brew_tools
+      changed_when: "'already installed' not in brew_tools.stderr"
+
+- name: Tools on Linux
+  when: ansible_system == 'Linux'
+  block:
+    - name: Docker, when missing
+      become: true
+      ansible.builtin.apt:
+        name: docker.io
+        update_cache: true
+      when: docker_info.rc != 0
+
+    - name: Let this user run Docker
+      become: true
+      ansible.builtin.user:
+        name: "{{ ansible_env.USER }}"
+        groups: docker
+        append: true
+      when: docker_info.rc != 0
+
+    - name: New Docker group needs a fresh login
+      ansible.builtin.fail:
+        msg: Docker is installed. Log out and back in so your user can use it, then run this again.
+      when: docker_info.rc != 0
+
+    - name: Tool folder
+      ansible.builtin.file:
+        path: "{{ ansible_env.HOME }}/.local/bin"
+        state: directory
+        mode: "0755"
+
+    - name: Kind and kubectl
+      ansible.builtin.get_url:
+        url: "{{ item.url }}"
+        dest: "{{ ansible_env.HOME }}/.local/bin/{{ item.name }}"
+        checksum: "sha256:{{ (lookup('url', item.url ~ item.sum) | split)[0] }}"
+        mode: "0755"
+      loop:
+        - { name: kind, url: "https://kind.sigs.k8s.io/dl/{{ kind_version }}/kind-linux-{{ arch }}", sum: .sha256sum }
+        - { name: kubectl, url: "https://dl.k8s.io/release/v{{ k8s_version }}/bin/linux/{{ arch }}/kubectl", sum: .sha256 }
+
+    - name: Download Helm
+      ansible.builtin.get_url:
+        url: "https://get.helm.sh/helm-{{ helm_version }}-linux-{{ arch }}.tar.gz"
+        dest: "{{ ansible_env.HOME }}/.local/helm-{{ helm_version }}.tar.gz"
+        checksum: "sha256:https://get.helm.sh/helm-{{ helm_version }}-linux-{{ arch }}.tar.gz.sha256sum"
+        mode: "0644"
+
+    - name: Install Helm
+      ansible.builtin.unarchive:
+        src: "{{ ansible_env.HOME }}/.local/helm-{{ helm_version }}.tar.gz"
+        dest: "{{ ansible_env.HOME }}/.local/bin"
+        remote_src: true
+        include: ["linux-{{ arch }}/helm"]
+        extra_opts: [--strip-components=1]
+
+- name: Existing local clusters
+  ansible.builtin.command: kind get clusters
+  register: kind_clusters
+  changed_when: false
+
+- name: Create the local cluster
+  ansible.builtin.command: >-
+    kind create cluster --name truckmoov --image {{ kind_node_image }}
+    --config {{ bootstrap }}/k8s/kind-config.yaml --kubeconfig {{ kubeconfig }}
+  when: "'truckmoov' not in kind_clusters.stdout_lines"
+  changed_when: true
+
+- name: Shared cluster steps
+  ansible.builtin.include_tasks: cluster.yml
+  vars:
+    cilium_values: "{{ bootstrap }}/k8s/cilium-values.yaml"
+
+- name: Render the platform
+  ansible.builtin.command: kubectl kustomize {{ gitops }}/manifests/platform/base
+  register: platform_render
+  changed_when: false
+
+- name: Apply the platform ({{ platform | default('core') }})
+  ansible.builtin.command: kubectl apply -f -
+  args:
+    stdin: "{{ {'apiVersion': 'v1', 'kind': 'List', 'items': platform_objects} | to_json }}"
+  vars:
+    rendered: "{{ platform_render.stdout | from_yaml_all | select | list }}"
+    platform_objects: >-
+      {{ rendered if (platform | default('core')) == 'full'
+         else rendered | rejectattr('metadata.name', 'match', '^(grafana|loki|promtail|traccar|valhalla|api-docs-portal)') | list }}
+  changed_when: true
+
+- name: Network policies
+  ansible.builtin.command: kubectl apply -k {{ gitops }}/manifests/network-policy
+  changed_when: true
+
+- name: Build the selected apps from your checkout
+  ansible.builtin.command: >-
+    docker build -t ghcr.io/fonu-inc/truckmoov-{{ item }}:{{ local_tag }}
+    -f {{ src }}/{{ app_builds[item].repo }}/{{ app_builds[item].dockerfile }}
+    {{ src }}/{{ app_builds[item].repo }}/{{ app_builds[item].context }}
+  loop: "{{ selected_apps }}"
+  vars:
+    src: "{{ src_dir | default(gitops ~ '/..') }}"
+  changed_when: true
+
+- name: Load them into the cluster
+  ansible.builtin.command: kind load docker-image ghcr.io/fonu-inc/truckmoov-{{ item }}:{{ local_tag }} --name truckmoov
+  loop: "{{ selected_apps }}"
+  changed_when: true
+
+- name: Deploy them with your images
+  ansible.builtin.shell: >-
+    set -o pipefail;
+    kubectl kustomize {{ gitops }}/manifests/{{ item }}
+    | sed -E 's#(ghcr.io/fonu-inc/truckmoov-{{ item }}):[^" ]+#\1:{{ local_tag }}#'
+    | kubectl apply -f -
+  args:
+    executable: /bin/bash
+  loop: "{{ selected_apps }}"
+  changed_when: true
+
+- name: Wait until everything is running
+  ansible.builtin.command: kubectl -n truckmoov wait --for=condition=Available deployment --all --timeout=900s
+  changed_when: false
+
+- name: Where to reach it
+  ansible.builtin.debug:
+    msg: "Kong is on http://localhost:30081. Kubeconfig: {{ kubeconfig }}. Remove with -e state=absent."
