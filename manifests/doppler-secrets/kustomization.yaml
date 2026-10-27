@@ -19,4 +19,3 @@ resources:
 - notification-secret.yaml
 - tracking-secret.yaml
 - realtime-secret.yaml
-- console-service-secret.yaml
