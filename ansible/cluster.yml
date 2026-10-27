@@ -1,4 +1,3 @@
-# Steps shared by the server and local builds, once a bare cluster exists.
 - name: Cilium
   ansible.builtin.command: >-
     helm upgrade --install cilium cilium --repo https://helm.cilium.io
@@ -35,7 +34,7 @@
       register: existing_tokens
       changed_when: false
 
-    - name: Create a Doppler service token for each missing secret
+    - name: Create a Doppler service token for each missing secret (Doppler CLI)
       delegate_to: localhost
       become: false
       ansible.builtin.command: >-
@@ -43,8 +42,26 @@
         {{ local_token_prefix if is_local else 'k8s-' }}{{ item.value.config }}-{{ ansible_facts['date_time'].date }}
         -p truckmoov -c {{ item.value.config }} --plain
       loop: "{{ needed }}"
-      when: ("secret/" ~ item.value.secret) not in existing_tokens.stdout_lines
-      register: new_tokens
+      when: doppler_token is not defined and ("secret/" ~ item.value.secret) not in existing_tokens.stdout_lines
+      register: cli_tokens
+      changed_when: true
+      no_log: true
+
+    - name: Create a Doppler service token for each missing secret (API)
+      ansible.builtin.uri:
+        url: https://api.doppler.com/v3/configs/config/tokens
+        method: POST
+        headers:
+          Authorization: "Bearer {{ doppler_token }}"
+        body_format: json
+        body:
+          project: truckmoov
+          config: "{{ item.value.config }}"
+          name: "{{ local_token_prefix if is_local else 'k8s-' }}{{ item.value.config }}-{{ ansible_facts['date_time'].date }}"
+          access: read
+      loop: "{{ needed }}"
+      when: doppler_token is defined and ("secret/" ~ item.value.secret) not in existing_tokens.stdout_lines
+      register: api_tokens
       changed_when: true
       no_log: true
 
@@ -59,9 +76,9 @@
           metadata:
             name: "{{ item.item.value.secret }}"
           stringData:
-            serviceToken: "{{ item.stdout | trim }}"
-      loop: "{{ new_tokens.results }}"
-      when: item.stdout is defined
+            serviceToken: "{{ item.stdout | default(item.json.token.key | default('')) | trim }}"
+      loop: "{{ cli_tokens.results + api_tokens.results }}"
+      when: item.stdout is defined or item.json is defined
       changed_when: true
       no_log: true
 

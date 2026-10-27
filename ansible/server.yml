@@ -1,25 +1,10 @@
-# Server build: kubeadm on the host, then ArgoCD deploys the apps from git main.
-# Read before anything changes, so a missing one stops the run with the server untouched.
-- name: ArgoCD credentials from Doppler
-  delegate_to: localhost
-  become: false
-  ansible.builtin.command: doppler secrets get {{ item }} -p truckmoov -c stg_platform --plain
-  loop: [GITOPS_REPO_TOKEN, ARGOCD_ADMIN_PASSWORD]
-  register: argocd_creds
-  changed_when: false
-  failed_when: false
-  no_log: true
-
-- name: Both ArgoCD credentials are in Doppler
+- name: The server secrets are passed in
   ansible.builtin.assert:
-    that: argocd_creds.results | rejectattr('rc', 'eq', 0) | list | length == 0 and argocd_creds.results | map(attribute='stdout') | select | list | length == 2
-    fail_msg: Add GITOPS_REPO_TOKEN and ARGOCD_ADMIN_PASSWORD to Doppler truckmoov/stg_platform, and run `doppler login` on this machine.
-
-- name: Use them
-  ansible.builtin.set_fact:
-    gitops_repo_token: "{{ argocd_creds.results[0].stdout }}"
-    argocd_admin_password: "{{ argocd_creds.results[1].stdout }}"
-  no_log: true
+    that:
+      - gitops_repo_token is defined
+      - argocd_admin_password is defined
+      - doppler_token is defined
+    fail_msg: pass -e gitops_repo_token=... -e argocd_admin_password=... -e doppler_token=...
 
 - name: Remove k3s
   ansible.builtin.command: /usr/local/bin/k3s-uninstall.sh
@@ -153,7 +138,6 @@
   args:
     creates: /etc/kubernetes/admin.conf
 
-# Root only installs; the deploy user runs kubectl and helm from here on.
 - name: Give {{ kube_user | default('deploy') }} kubectl access (directory)
   ansible.builtin.file:
     path: "/home/{{ kube_user | default('deploy') }}/.kube"

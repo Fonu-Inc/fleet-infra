@@ -1,9 +1,6 @@
-# Local build: kind (Kubernetes in Docker, on the machine's own resources), with the
-# selected apps built from the developer's checkout and Kong on http://localhost:30081.
 - name: Delete the local cluster
   when: (state | default('present')) == 'absent'
   block:
-    # Found by name in Doppler, so this works even when the cluster is broken or gone.
     - name: Revoke this machine's local Doppler tokens so they don't pile up
       ansible.builtin.shell: >-
         set -o pipefail;
@@ -135,7 +132,6 @@
     chosen: >-
       {{ rendered if (platform | default('core')) == 'full'
          else rendered | rejectattr('metadata.name', 'match', '^(grafana|loki|promtail|traccar|valhalla|api-docs-portal)') | list }}
-    # One replica per Deployment keeps a laptop's Docker from swapping; NATS keeps 3 for its quorum.
     platform_objects: >-
       {{ (chosen | selectattr('kind', 'eq', 'Deployment') | map('combine', {'spec': {'replicas': 1}}, recursive=true) | list)
          + (chosen | rejectattr('kind', 'eq', 'Deployment') | list) }}
@@ -166,7 +162,6 @@
   register: app_renders
   changed_when: false
 
-# Your image, one replica, no autoscaler or disruption budget (they would push it back to two).
 - name: Deploy them with your images
   ansible.builtin.command: kubectl apply -f -
   args:
@@ -191,11 +186,9 @@
     -o jsonpath='{range .items[*]}{.metadata.name} {.status.readyReplicas}/{.spec.replicas}{"\n"}{end}'
   register: workloads
   changed_when: false
-  # Each line ends "ready/desired"; it is ready when both numbers are the same value.
   until: >-
     workloads.rc == 0 and workloads.stdout_lines | length > 0 and
     workloads.stdout_lines | map('split', ' ') | map('last') | map('split', '/') | map('unique') | map('length') | max == 1
-  # Up to an hour: a first run on a slow connection spends most of it downloading TimescaleDB.
   retries: 240
   delay: 15
 

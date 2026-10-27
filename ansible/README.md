@@ -82,28 +82,28 @@ Format: one `KEY=value` per line.
 
 Run it **on the server itself, as root**. Root is needed once, to install Kubernetes (containerd, the kubelet and kernel settings are system services). After that the `deploy` user runs `kubectl` and `helm`, and ArgoCD deploys the apps from git.
 
-**Once, before the first run:**
+You need three values. Pass them on the command line; nothing is installed for them on the server:
 
-1. In Doppler, project `truckmoov`, config `stg_platform`, add:
-   - `GITOPS_REPO_TOKEN`: a GitHub token that can read `truckmoov-gitops` (ArgoCD uses it to pull the repo).
-   - `ARGOCD_ADMIN_PASSWORD`: the password for the ArgoCD admin login.
-2. Log in to the server the usual way and switch to root.
-3. Install Ansible and the [Doppler CLI](https://docs.doppler.com/docs/install-cli), then `doppler login`.
+- `gitops_repo_token`: a GitHub token that can read `truckmoov-gitops` (ArgoCD uses it to pull the repo).
+- `argocd_admin_password`: the password for the ArgoCD admin login.
+- `doppler_token`: a Doppler token that can create service tokens in the `truckmoov` project, ideally a service account limited to it. The run uses it once to create one read-only token per config for the cluster. Revoke it afterwards; the cluster keeps working on the read-only tokens.
 
-**Then:**
+Log in to the server the usual way, switch to root, install Ansible (`apt install ansible`), then:
 
 ```bash
 git clone https://github.com/Fonu-Inc/truckmoov-gitops.git /root/truckmoov-gitops
 cd /root/truckmoov-gitops
-ansible-playbook -i localhost, ansible/site.yml -e target=server
-doppler logout   # the server keeps only the per-app service tokens the run created
+ansible-playbook -i localhost, ansible/site.yml -e target=server \
+  -e gitops_repo_token=<token> -e argocd_admin_password=<password> -e doppler_token=<token>
 ```
+
+Start the command with a space so the tokens stay out of the shell history (works when `echo $HISTCONTROL` shows `ignorespace` or `ignoreboth`, Ubuntu's default).
 
 Without `-e target=server` it refuses to run as root, because on `localhost` it would otherwise build a local dev cluster.
 
 The run:
 
-1. Reads the two ArgoCD values from Doppler, and stops before changing anything if either is missing.
+1. Stops before changing anything if any of the three values is missing.
 2. Removes k3s if it is there.
 3. Prepares the host and installs containerd, Kubernetes and Helm at pinned versions.
 4. Creates the cluster with kubeadm and gives `deploy` its kubeconfig (`/home/deploy/.kube/config`). Another user: `-e kube_user=<name>`.
@@ -150,4 +150,4 @@ docker buildx imagetools inspect <image>:<new-version> | grep Digest
 | Start over completely | `... -e state=absent`, then run it again |
 | Linux: "Docker is installed. Log out and back in" | Do that once, then re-run |
 | "Running as root builds a local dev cluster" | On the server, add `-e target=server`. On your machine, run it as your own user |
-| "Add GITOPS_REPO_TOKEN and ARGOCD_ADMIN_PASSWORD..." | Add them to Doppler `stg_platform` and `doppler login` on the server |
+| "pass -e gitops_repo_token=..." | Pass all three values (see On the server) |

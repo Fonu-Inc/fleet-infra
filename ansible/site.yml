@@ -1,22 +1,3 @@
-# Builds truckmoov on a server or on a developer's machine.
-#   Server (as root, on the server, from a clone of this repo):
-#           ansible-playbook -i localhost, ansible/site.yml -e target=server
-#   Local:  ansible-playbook -i localhost, ansible/site.yml
-# Options (-e name=value):
-#   apps=all (default) or a comma list of: auth, fleet, realtime, tracking, dispatch,
-#        notification, route-solver.
-#   env_source=doppler|env  Where secrets come from; asked when not given. doppler reads the stg
-#        configs and needs `doppler login`. env reads ansible/env/<name>.env: one file for
-#        "platform" and one per selected app, holding the keys of the matching Doppler config.
-#        The server always uses doppler.
-#   platform=core|full  Local only. core (default) is NATS, Redis, Kong and TimescaleDB; full adds
-#        Traccar, Valhalla, Grafana, Loki and Promtail.
-#   src_dir=<path>  Local only. Folder holding the service repos; default is next to this repo.
-#   state=absent  Local only. Deletes the local cluster.
-#   target=server  Build the server on this machine. Without it, localhost means a local kind cluster.
-# Locally your selected apps are built from your own checkout, so you test your changes.
-# With doppler, local services use the shared dev database and real SMS/WhatsApp/email providers.
-# Safe to re-run.
 - name: Truckmoov
   hosts: all
   vars:
@@ -36,7 +17,6 @@
     kind_node_image: "kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed"
     arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64', 'arm64': 'arm64'}[ansible_facts['architecture']] }}"
     local_tag: "local-{{ ansible_facts['date_time'].epoch }}"
-    # User and machine, so state=absent only revokes this machine's tokens.
     local_token_prefix: "k8s-local-{{ ansible_facts['user_id'] }}-{{ ansible_facts['hostname'] }}-"
     doppler_map:
       platform: { secret: doppler-token-platform, config: stg_platform, cr: platform/overlays/dev/doppler-platform-secret.yaml }
@@ -102,7 +82,6 @@
         that: (target | default('local')) in ['local', 'server']
         fail_msg: target must be local or server
 
-    # A developer never runs this as root; root on localhost means someone is on the server and forgot target=server.
     - name: Local mode is not run as root
       ansible.builtin.assert:
         that: not is_local or ansible_facts['user_id'] != 'root'
