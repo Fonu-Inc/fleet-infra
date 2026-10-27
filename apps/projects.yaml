@@ -1,0 +1,67 @@
+# What each app may deploy. Anyone who can write apps/ can still change these
+# rules, so they contain mistakes and bad manifests elsewhere in the repo, not a
+# stolen push token.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  sourceRepos:
+    - https://github.com/Fonu-Inc/truckmoov-gitops
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: Application
+    - group: argoproj.io
+      kind: AppProject
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: truckmoov
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  sourceRepos:
+    - https://github.com/Fonu-Inc/truckmoov-gitops
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: truckmoov
+    - server: https://kubernetes.default.svc
+      namespace: doppler-operator-system
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: truckmoov-platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  sourceRepos:
+    - https://github.com/Fonu-Inc/truckmoov-gitops
+    - https://helm.doppler.com
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: truckmoov
+    - server: https://kubernetes.default.svc
+      namespace: doppler-operator-system
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition

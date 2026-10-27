@@ -1,10 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # Default-deny ingress for the truckmoov namespace, built from the service call
-# map. Not synced by any ArgoCD app yet: Kubernetes network policies have no
-# log-only mode, so this is enabled on its own, watched, and reverted by
-# deleting the app if anything the call map missed breaks. The existing
-# route-solver-service policy stays where it is.
+# map, synced by apps/network-policy.yaml. Network policies have no log-only
+# mode: if a call the map missed breaks, add it here rather than disabling the
+# app. The route-solver-service policy stays with the route-solver app.
 namespace: truckmoov
 resources:
   - policies.yaml

@@ -4,7 +4,7 @@ metadata:
   name: platform
   namespace: argocd
 spec:
-  project: default
+  project: truckmoov-platform
   source:
     repoURL: https://github.com/Fonu-Inc/truckmoov-gitops
     targetRevision: main
