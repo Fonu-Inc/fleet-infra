@@ -76,6 +76,15 @@ spec:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
                   key: NATS_REALTIME_PASSWORD
+            # Keeps the Go runtime under the limit below instead of being OOM-killed.
+            - name: GOMEMLIMIT
+              value: 900MiB
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
           ports:
             - containerPort: 4222
             - containerPort: 8222

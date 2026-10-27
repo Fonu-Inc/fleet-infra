@@ -4,6 +4,11 @@ networking:
   disableDefaultCNI: true
   podSubnet: 10.42.0.0/16
   serviceSubnet: 10.43.0.0/16
+# Pull images in parallel, so the large TimescaleDB image doesn't hold up NATS and every app behind it.
+kubeadmConfigPatches:
+  - |
+    kind: KubeletConfiguration
+    serializeImagePulls: false
 nodes:
   - role: control-plane
     extraPortMappings:

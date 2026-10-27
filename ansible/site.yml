@@ -4,7 +4,8 @@
 #   Local:  ansible-playbook -i localhost, ansible/site.yml
 # Options (-e name=value):
 #   apps=all (default) or a comma list of: auth, fleet, realtime, tracking, dispatch,
-#        notification, route-solver, console-service
+#        notification, route-solver, console-service. all leaves out console-service,
+#        which is not being worked on; name it to include it.
 #   env_source=doppler|env  Where secrets come from; asked when not given. doppler reads the stg
 #        configs and needs `doppler login`. env reads ansible/env/<name>.env: one file for
 #        "platform" and one per selected app, holding the keys of the matching Doppler config.
@@ -25,15 +26,17 @@
     bootstrap: "{{ gitops }}/bootstrap"
     kubeconfig: "{{ (lookup('env', 'HOME') ~ '/.kube/truckmoov-local') if is_local else '/etc/kubernetes/admin.conf' }}"
     all_apps: [auth, fleet, realtime, tracking, dispatch, notification, route-solver, console-service]
-    selected_apps: "{{ all_apps if (apps | default('all')) == 'all' else (apps | split(',') | map('trim') | list) }}"
+    selected_apps: "{{ (all_apps | reject('eq', 'console-service') | list) if (apps | default('all')) == 'all' else (apps | split(',') | map('trim') | list) }}"
     k8s_minor: "1.36"
     k8s_version: "1.36.4"
     helm_version: v4.3.1
     cilium_version: "1.20.4"
     kind_version: v0.33.0
     kind_node_image: "kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed"
-    arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64', 'arm64': 'arm64'}[ansible_architecture] }}"
-    local_tag: "local-{{ ansible_date_time.epoch }}"
+    arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64', 'arm64': 'arm64'}[ansible_facts['architecture']] }}"
+    local_tag: "local-{{ ansible_facts['date_time'].epoch }}"
+    # User and machine, so state=absent only revokes this machine's tokens.
+    local_token_prefix: "k8s-local-{{ ansible_facts['user_id'] }}-{{ ansible_facts['hostname'] }}-"
     doppler_map:
       platform: { secret: doppler-token-platform, config: stg_platform, cr: platform/overlays/dev/doppler-platform-secret.yaml }
       auth: { secret: doppler-token-auth, config: stg_auth, cr: doppler-secrets/auth-secret.yaml }
@@ -90,7 +93,9 @@
               kubernetes.io/metadata.name: truckmoov
   environment:
     KUBECONFIG: "{{ kubeconfig }}"
-    PATH: "{{ (ansible_env.HOME ~ '/.local/bin:' ~ ansible_env.PATH) if is_local else '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' }}"
+    PATH: >-
+      {{ (lookup('env', 'HOME') ~ '/.local/bin:' ~ lookup('env', 'PATH')) if is_local
+      else '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' }}
 
   pre_tasks:
     - name: Only known apps are selected

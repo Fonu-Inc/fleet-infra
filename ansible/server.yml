@@ -19,7 +19,7 @@
 
 - name: Swap off now
   ansible.builtin.command: swapoff -a
-  when: ansible_swaptotal_mb > 0
+  when: ansible_facts['swaptotal_mb'] > 0
   changed_when: true
 
 - name: Swap off at boot
@@ -49,10 +49,10 @@
   ansible.builtin.deb822_repository:
     name: docker
     types: deb
-    uris: "https://download.docker.com/linux/{{ ansible_distribution | lower }}"
-    suites: "{{ ansible_distribution_release }}"
+    uris: "https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}"
+    suites: "{{ ansible_facts['distribution_release'] }}"
     components: stable
-    signed_by: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
+    signed_by: "https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}/gpg"
 
 - name: Kubernetes apt repository
   ansible.builtin.deb822_repository:
@@ -140,20 +140,20 @@
 
 - name: Give the SSH user kubectl access (directory)
   ansible.builtin.file:
-    path: "/home/{{ ansible_env.SUDO_USER }}/.kube"
+    path: "/home/{{ ansible_facts['env'].SUDO_USER }}/.kube"
     state: directory
-    owner: "{{ ansible_env.SUDO_USER }}"
+    owner: "{{ ansible_facts['env'].SUDO_USER }}"
     mode: "0700"
-  when: ansible_env.SUDO_USER is defined
+  when: ansible_facts['env'].SUDO_USER is defined
 
 - name: Give the SSH user kubectl access
   ansible.builtin.copy:
     src: /etc/kubernetes/admin.conf
-    dest: "/home/{{ ansible_env.SUDO_USER }}/.kube/config"
+    dest: "/home/{{ ansible_facts['env'].SUDO_USER }}/.kube/config"
     remote_src: true
-    owner: "{{ ansible_env.SUDO_USER }}"
+    owner: "{{ ansible_facts['env'].SUDO_USER }}"
     mode: "0600"
-  when: ansible_env.SUDO_USER is defined
+  when: ansible_facts['env'].SUDO_USER is defined
 
 - name: Shared cluster steps
   ansible.builtin.include_tasks:

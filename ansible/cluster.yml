@@ -39,7 +39,8 @@
       delegate_to: localhost
       become: false
       ansible.builtin.command: >-
-        doppler configs tokens create k8s-{{ item.value.config }}-{{ ansible_date_time.date }}
+        doppler configs tokens create
+        {{ local_token_prefix if is_local else 'k8s-' }}{{ item.value.config }}-{{ ansible_facts['date_time'].date }}
         -p truckmoov -c {{ item.value.config }} --plain
       loop: "{{ needed }}"
       when: ("secret/" ~ item.value.secret) not in existing_tokens.stdout_lines

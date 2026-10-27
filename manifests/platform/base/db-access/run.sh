@@ -26,6 +26,18 @@ run() {
   } | PGPASSWORD="$password" psql -X -q -tA -h "$host" -p "$port" -U "$user" -d "$database"
 }
 
+# TimescaleDB runs in the cluster and may still be starting; give each database five minutes.
+wait_for() {
+  tries=0
+  until pg_isready -q -h "$1" -p "$2"; do
+    tries=$((tries + 1))
+    [ "$tries" -ge 100 ] && { echo "$1:$2 not reachable" >&2; exit 1; }
+    sleep 3
+  done
+}
+wait_for "$POSTGRES_HOST" "$POSTGRES_PORT"
+wait_for "$TIMESCALE_HOST" "$TIMESCALE_PORT"
+
 run "$POSTGRES_HOST" "$POSTGRES_PORT" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$POSTGRES_DB" main.sql \
   auth_user auth_password fleet_user fleet_password \
   dispatch_user dispatch_password notification_user notification_password

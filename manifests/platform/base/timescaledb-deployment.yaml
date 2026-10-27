@@ -20,7 +20,7 @@ spec:
         - name: timescaledb
           # Timescale-enabled Postgres 16 — backs the device telemetry time-series
           # (signal/battery/fuel/engine history + 24h aggregates).
-          image: timescale/timescaledb:2.17.2-pg16
+          image: timescale/timescaledb:2.17.2-pg16@sha256:4e459e217f00cbb09920c34d245501e63427e6767a495de57ce76823ff280f12
           ports:
             - name: postgres
               containerPort: 5432

@@ -3,6 +3,19 @@
 - name: Delete the local cluster
   when: (state | default('present')) == 'absent'
   block:
+    # Found by name in Doppler, so this works even when the cluster is broken or gone.
+    - name: Revoke this machine's local Doppler tokens so they don't pile up
+      ansible.builtin.shell: >-
+        set -o pipefail;
+        doppler configs tokens -p truckmoov -c {{ item }} --json
+        | python3 -c 'import json, sys; [print(t["slug"]) for t in json.load(sys.stdin) if t["name"].startswith(sys.argv[1])]' {{ local_token_prefix | quote }}
+        | while read -r slug; do doppler configs tokens revoke --slug "$slug" -p truckmoov -c {{ item }} >/dev/null && echo "$slug"; done
+      args:
+        executable: /bin/bash
+      loop: "{{ doppler_map.values() | map(attribute='config') | unique | list }}"
+      register: revoked
+      changed_when: revoked.stdout | length > 0
+
     - name: Delete it
       ansible.builtin.command: kind delete cluster --name truckmoov --kubeconfig {{ kubeconfig }}
       changed_when: true
@@ -17,7 +30,7 @@
   failed_when: false
 
 - name: Tools on macOS
-  when: ansible_system == 'Darwin'
+  when: ansible_facts['system'] == 'Darwin'
   block:
     - name: Docker through Colima, when no Docker is running
       ansible.builtin.command: brew install colima docker
@@ -36,7 +49,7 @@
       changed_when: "'already installed' not in brew_tools.stderr"
 
 - name: Tools on Linux
-  when: ansible_system == 'Linux'
+  when: ansible_facts['system'] == 'Linux'
   block:
     - name: Docker, when missing
       become: true
@@ -48,7 +61,7 @@
     - name: Let this user run Docker
       become: true
       ansible.builtin.user:
-        name: "{{ ansible_env.USER }}"
+        name: "{{ ansible_facts['env'].USER }}"
         groups: docker
         append: true
       when: docker_info.rc != 0
@@ -60,14 +73,14 @@
 
     - name: Tool folder
       ansible.builtin.file:
-        path: "{{ ansible_env.HOME }}/.local/bin"
+        path: "{{ ansible_facts['env'].HOME }}/.local/bin"
         state: directory
         mode: "0755"
 
     - name: Kind and kubectl
       ansible.builtin.get_url:
         url: "{{ item.url }}"
-        dest: "{{ ansible_env.HOME }}/.local/bin/{{ item.name }}"
+        dest: "{{ ansible_facts['env'].HOME }}/.local/bin/{{ item.name }}"
         checksum: "sha256:{{ (lookup('url', item.url ~ item.sum) | split)[0] }}"
         mode: "0755"
       loop:
@@ -77,14 +90,14 @@
     - name: Download Helm
       ansible.builtin.get_url:
         url: "https://get.helm.sh/helm-{{ helm_version }}-linux-{{ arch }}.tar.gz"
-        dest: "{{ ansible_env.HOME }}/.local/helm-{{ helm_version }}.tar.gz"
+        dest: "{{ ansible_facts['env'].HOME }}/.local/helm-{{ helm_version }}.tar.gz"
         checksum: "sha256:https://get.helm.sh/helm-{{ helm_version }}-linux-{{ arch }}.tar.gz.sha256sum"
         mode: "0644"
 
     - name: Install Helm
       ansible.builtin.unarchive:
-        src: "{{ ansible_env.HOME }}/.local/helm-{{ helm_version }}.tar.gz"
-        dest: "{{ ansible_env.HOME }}/.local/bin"
+        src: "{{ ansible_facts['env'].HOME }}/.local/helm-{{ helm_version }}.tar.gz"
+        dest: "{{ ansible_facts['env'].HOME }}/.local/bin"
         remote_src: true
         include: ["linux-{{ arch }}/helm"]
         extra_opts: [--strip-components=1]
@@ -116,10 +129,16 @@
   args:
     stdin: "{{ {'apiVersion': 'v1', 'kind': 'List', 'items': platform_objects} | to_json }}"
   vars:
-    rendered: "{{ platform_render.stdout | from_yaml_all | select | list }}"
-    platform_objects: >-
+    # Locally a re-run applies new secrets; the operator's restart-on-change only adds rollouts at every start.
+    rendered: >-
+      {{ platform_render.stdout | regex_replace('\n +secrets\.doppler\.com/reload: "true"', '') | from_yaml_all | select | list }}
+    chosen: >-
       {{ rendered if (platform | default('core')) == 'full'
          else rendered | rejectattr('metadata.name', 'match', '^(grafana|loki|promtail|traccar|valhalla|api-docs-portal)') | list }}
+    # One replica per Deployment keeps a laptop's Docker from swapping; NATS keeps 3 for its quorum.
+    platform_objects: >-
+      {{ (chosen | selectattr('kind', 'eq', 'Deployment') | map('combine', {'spec': {'replicas': 1}}, recursive=true) | list)
+         + (chosen | rejectattr('kind', 'eq', 'Deployment') | list) }}
   changed_when: true
 
 - name: Network policies
@@ -141,20 +160,44 @@
   loop: "{{ selected_apps }}"
   changed_when: true
 
-- name: Deploy them with your images
-  ansible.builtin.shell: >-
-    set -o pipefail;
-    kubectl kustomize {{ gitops }}/manifests/{{ item }}
-    | sed -E 's#(ghcr.io/fonu-inc/truckmoov-{{ item }}):[^" ]+#\1:{{ local_tag }}#'
-    | kubectl apply -f -
-  args:
-    executable: /bin/bash
+- name: Render the selected apps
+  ansible.builtin.command: kubectl kustomize {{ gitops }}/manifests/{{ item }}
   loop: "{{ selected_apps }}"
+  register: app_renders
+  changed_when: false
+
+# Your image, one replica, no autoscaler or disruption budget (they would push it back to two).
+- name: Deploy them with your images
+  ansible.builtin.command: kubectl apply -f -
+  args:
+    stdin: "{{ {'apiVersion': 'v1', 'kind': 'List', 'items': app_objects} | to_json }}"
+  vars:
+    rendered: >-
+      {{ item.stdout
+         | regex_replace('(ghcr\.io/fonu-inc/truckmoov-' ~ item.item ~ '):[^"\s]+', '\1:' ~ local_tag)
+         | regex_replace('\n +secrets\.doppler\.com/reload: "true"', '')
+         | from_yaml_all | select | rejectattr('kind', 'in', ['HorizontalPodAutoscaler', 'PodDisruptionBudget']) | list }}
+    app_objects: >-
+      {{ (rendered | selectattr('kind', 'eq', 'Deployment') | map('combine', {'spec': {'replicas': 1}}, recursive=true) | list)
+         + (rendered | rejectattr('kind', 'eq', 'Deployment') | list) }}
+  loop: "{{ app_renders.results }}"
+  loop_control:
+    label: "{{ item.item }}"
   changed_when: true
 
-- name: Wait until everything is running
-  ansible.builtin.command: kubectl -n truckmoov wait --for=condition=Available deployment --all --timeout=900s
+- name: Wait until every deployment and NATS are fully ready
+  ansible.builtin.command: >-
+    kubectl --request-timeout=30s -n truckmoov get deployments,statefulsets
+    -o jsonpath='{range .items[*]}{.metadata.name} {.status.readyReplicas}/{.spec.replicas}{"\n"}{end}'
+  register: workloads
   changed_when: false
+  # Each line ends "ready/desired"; it is ready when both numbers are the same value.
+  until: >-
+    workloads.rc == 0 and workloads.stdout_lines | length > 0 and
+    workloads.stdout_lines | map('split', ' ') | map('last') | map('split', '/') | map('unique') | map('length') | max == 1
+  # Up to an hour: a first run on a slow connection spends most of it downloading TimescaleDB.
+  retries: 240
+  delay: 15
 
 - name: Where to reach it
   ansible.builtin.debug:
