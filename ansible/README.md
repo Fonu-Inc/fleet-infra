@@ -80,23 +80,37 @@ Format: one `KEY=value` per line.
 
 ## On the server
 
+Run it **on the server itself, as root**. Root is needed once, to install Kubernetes (containerd, the kubelet and kernel settings are system services). After that the `deploy` user runs `kubectl` and `helm`, and ArgoCD deploys the apps from git.
+
+**Once, before the first run:**
+
+1. In Doppler, project `truckmoov`, config `stg_platform`, add:
+   - `GITOPS_REPO_TOKEN`: a GitHub token that can read `truckmoov-gitops` (ArgoCD uses it to pull the repo).
+   - `ARGOCD_ADMIN_PASSWORD`: the password for the ArgoCD admin login.
+2. Log in to the server the usual way and switch to root.
+3. Install Ansible and the [Doppler CLI](https://docs.doppler.com/docs/install-cli), then `doppler login`.
+
+**Then:**
+
 ```bash
-ansible-playbook -i <server-address>, -u <ssh-user> -K ansible/site.yml \
-  -e gitops_repo_token=<GitHub token that can read truckmoov-gitops> \
-  -e argocd_admin_password=<password for the ArgoCD admin login>
+git clone https://github.com/Fonu-Inc/truckmoov-gitops.git /root/truckmoov-gitops
+cd /root/truckmoov-gitops
+ansible-playbook -i localhost, ansible/site.yml -e target=server
+doppler logout   # the server keeps only the per-app service tokens the run created
 ```
 
-`-K` asks for your sudo password on the server. Run it from a machine where `doppler login` is done.
+Without `-e target=server` it refuses to run as root, because on `localhost` it would otherwise build a local dev cluster.
 
-On the server the playbook:
+The run:
 
-1. Removes k3s if it is there.
-2. Prepares the host and installs containerd, Kubernetes and Helm at pinned versions.
-3. Creates the cluster with kubeadm.
-4. Installs Cilium, storage, metrics-server, the pod rules, ArgoCD and the Doppler tokens.
-5. Hands over to ArgoCD, which deploys every app from git `main` using the CI images.
+1. Reads the two ArgoCD values from Doppler, and stops before changing anything if either is missing.
+2. Removes k3s if it is there.
+3. Prepares the host and installs containerd, Kubernetes and Helm at pinned versions.
+4. Creates the cluster with kubeadm and gives `deploy` its kubeconfig (`/home/deploy/.kube/config`). Another user: `-e kube_user=<name>`.
+5. Installs Cilium, storage, metrics-server, the pod rules, ArgoCD and the Doppler tokens.
+6. Hands over to ArgoCD, which deploys every app from git `main` using the CI images.
 
-The server always uses Doppler. `apps=` works here too: only those apps (plus the platform) are handed to ArgoCD.
+The server always uses Doppler. `apps=` works here too: only those apps (plus the platform) are handed to ArgoCD. The clone is not needed after the run.
 
 The host nginx stays as it is: it forwards the API to `127.0.0.1:30081` and ArgoCD to `127.0.0.1:30080`. Those ports answer only on the server itself.
 
@@ -135,3 +149,5 @@ docker buildx imagetools inspect <image>:<new-version> | grep Digest
 | A step fails halfway | Fix the cause and run the same command again |
 | Start over completely | `... -e state=absent`, then run it again |
 | Linux: "Docker is installed. Log out and back in" | Do that once, then re-run |
+| "Running as root builds a local dev cluster" | On the server, add `-e target=server`. On your machine, run it as your own user |
+| "Add GITOPS_REPO_TOKEN and ARGOCD_ADMIN_PASSWORD..." | Add them to Doppler `stg_platform` and `doppler login` on the server |

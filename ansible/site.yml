@@ -1,6 +1,6 @@
-# Builds truckmoov on a server or on a developer's machine; the target decides which.
-#   Server: ansible-playbook -i <server>, -u <ssh-user> -K ansible/site.yml \
-#             -e gitops_repo_token=<token that can read truckmoov-gitops> -e argocd_admin_password=<password>
+# Builds truckmoov on a server or on a developer's machine.
+#   Server (as root, on the server, from a clone of this repo):
+#           ansible-playbook -i localhost, ansible/site.yml -e target=server
 #   Local:  ansible-playbook -i localhost, ansible/site.yml
 # Options (-e name=value):
 #   apps=all (default) or a comma list of: auth, fleet, realtime, tracking, dispatch,
@@ -13,14 +13,16 @@
 #        Traccar, Valhalla, Grafana, Loki and Promtail.
 #   src_dir=<path>  Local only. Folder holding the service repos; default is next to this repo.
 #   state=absent  Local only. Deletes the local cluster.
+#   target=server  Build the server on this machine. Without it, localhost means a local kind cluster.
 # Locally your selected apps are built from your own checkout, so you test your changes.
 # With doppler, local services use the shared dev database and real SMS/WhatsApp/email providers.
 # Safe to re-run.
 - name: Truckmoov
   hosts: all
   vars:
-    is_local: "{{ inventory_hostname in ['localhost', '127.0.0.1'] }}"
-    ansible_connection: "{{ 'local' if is_local else 'ssh' }}"
+    on_this_machine: "{{ inventory_hostname in ['localhost', '127.0.0.1'] }}"
+    is_local: "{{ on_this_machine and (target | default('local')) != 'server' }}"
+    ansible_connection: "{{ 'local' if on_this_machine else 'ssh' }}"
     gitops: "{{ playbook_dir }}/.."
     bootstrap: "{{ gitops }}/bootstrap"
     kubeconfig: "{{ (lookup('env', 'HOME') ~ '/.kube/truckmoov-local') if is_local else '/etc/kubernetes/admin.conf' }}"
@@ -95,6 +97,17 @@
       else '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' }}
 
   pre_tasks:
+    - name: Known target
+      ansible.builtin.assert:
+        that: (target | default('local')) in ['local', 'server']
+        fail_msg: target must be local or server
+
+    # A developer never runs this as root; root on localhost means someone is on the server and forgot target=server.
+    - name: Local mode is not run as root
+      ansible.builtin.assert:
+        that: not is_local or ansible_facts['user_id'] != 'root'
+        fail_msg: Running as root builds a local dev cluster. On the server, add -e target=server.
+
     - name: Only known apps are selected
       ansible.builtin.assert:
         that: selected_apps | difference(all_apps) | length == 0

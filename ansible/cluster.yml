@@ -67,7 +67,9 @@
 
     # On the server ArgoCD installs the operator and these definitions from git.
     - name: Doppler operator (local)
-      ansible.builtin.command: kubectl apply --server-side -f {{ gitops }}/manifests/doppler-operator/operator.yaml
+      ansible.builtin.command: kubectl apply --server-side -f -
+      args:
+        stdin: "{{ lookup('file', gitops + '/manifests/doppler-operator/operator.yaml') }}"
       when: is_local
       changed_when: true
 
@@ -77,7 +79,9 @@
       changed_when: false
 
     - name: Doppler secret definitions for the platform and selected apps (local)
-      ansible.builtin.command: kubectl apply -f {{ gitops }}/manifests/{{ item.value.cr }}
+      ansible.builtin.command: kubectl apply -f -
+      args:
+        stdin: "{{ lookup('file', gitops + '/manifests/' + item.value.cr) }}"
       loop: "{{ needed }}"
       when: is_local
       changed_when: true
