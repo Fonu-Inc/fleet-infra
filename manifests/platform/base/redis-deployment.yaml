@@ -6,6 +6,8 @@ metadata:
     secrets.doppler.com/reload: "true"
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: redis
@@ -67,4 +69,5 @@ spec:
             periodSeconds: 20
       volumes:
         - name: redis-data
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: redis-data

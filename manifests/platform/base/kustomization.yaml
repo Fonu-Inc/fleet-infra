@@ -75,8 +75,10 @@ resources:
   - kong-config.yaml
   - kong-deployment.yaml
   - kong-service.yaml
+  - kong-nodeport.yaml
   - nats-statefulset.yaml
   - nats-service.yaml
+  - redis-pvc.yaml
   - redis-deployment.yaml
   - redis-service.yaml
   - postgres-service.yaml

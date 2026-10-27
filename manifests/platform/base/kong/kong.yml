@@ -1,0 +1,231 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: api-docs-portal
+    url: http://api-docs-portal:80
+    routes:
+      - name: api-docs-portal-route
+        paths: ["/docs"]
+        strip_path: true
+
+  - name: auth-docs-service
+    url: http://auth-service:3001
+    routes:
+      - name: auth-docs-route
+        paths: ["/docs/auth"]
+        strip_path: false
+
+  - name: auth-service
+    url: http://auth-service:3001
+    routes:
+      - name: auth-route
+        paths: ["/auth"]
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 1200
+          policy: local
+          limit_by: ip
+
+  - name: auth-docs-openapi-service
+    url: http://auth-service:3001/docs/auth-json
+    routes:
+      - name: auth-docs-openapi-route
+        paths: ["/openapi/auth.json"]
+        strip_path: true
+
+  - name: fleet-docs-service
+    url: http://fleet-service:3002
+    routes:
+      - name: fleet-docs-route
+        paths: ["/docs/fleet"]
+        strip_path: false
+
+  - name: fleet-service
+    url: http://fleet-service:3002
+    routes:
+      - name: fleet-route
+        paths: ["/fleet"]
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 1200
+          policy: local
+          limit_by: ip
+
+  - name: fleet-docs-openapi-service
+    url: http://fleet-service:3002/docs/fleet-json
+    routes:
+      - name: fleet-docs-openapi-route
+        paths: ["/openapi/fleet.json"]
+        strip_path: true
+
+  - name: notification-service
+    url: http://notification-service:3003
+    routes:
+      - name: notification-route
+        paths: ["/notify"]
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 1200
+          policy: local
+          limit_by: ip
+  - name: notification-docs-service
+    url: http://notification-service:3003
+    routes:
+      - name: notification-docs-route
+        paths: ["/docs/notification"]
+        strip_path: false
+
+  - name: notification-docs-openapi-service
+    url: http://notification-service:3003/docs/notification/openapi.json
+    routes:
+      - name: notification-docs-openapi-route
+        paths: ["/openapi/notification.json"]
+        strip_path: true
+
+  - name: tracking-service
+    url: http://tracking-service:3004
+    routes:
+      - name: tracking-route
+        paths: ["/tracking"]
+        strip_path: false
+        # Kong 3 handles WebSocket upgrades over HTTP(S); ws/wss are invalid protocol values.
+        protocols: ["http", "https"]
+
+  - name: tracking-docs-service
+    url: http://tracking-service:3004
+    routes:
+      - name: tracking-docs-route
+        paths: ["/docs/tracking"]
+        strip_path: false
+
+  - name: tracking-docs-openapi-service
+    url: http://tracking-service:3004/docs/tracking/openapi.json
+    routes:
+      - name: tracking-docs-openapi-route
+        paths: ["/openapi/tracking.json"]
+        strip_path: true
+
+  - name: dispatch-service
+    url: http://dispatch-service:3005
+    routes:
+      - name: dispatch-route
+        paths: ["/dispatch"]
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 1200
+          policy: local
+          limit_by: ip
+
+  - name: dispatch-docs-service
+    url: http://dispatch-service:3005
+    routes:
+      - name: dispatch-docs-route
+        paths: ["/docs/dispatch"]
+        strip_path: false
+
+  - name: dispatch-docs-openapi-service
+    url: http://dispatch-service:3005/docs/dispatch/openapi.json
+    routes:
+      - name: dispatch-docs-openapi-route
+        paths: ["/openapi/dispatch.json"]
+        strip_path: true
+
+  - name: console-docs-service
+    url: http://console-service:3006
+    routes:
+      - name: console-docs-route
+        paths: ["/docs/console"]
+        strip_path: false
+
+  - name: console-service
+    url: http://console-service:3006
+    routes:
+      - name: console-route
+        paths: ["/console"]
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 1200
+          policy: local
+          limit_by: ip
+
+  - name: console-docs-openapi-service
+    url: http://console-service:3006/docs/console-json
+    routes:
+      - name: console-docs-openapi-route
+        paths: ["/openapi/console.json"]
+        strip_path: true
+
+  - name: grafana-service
+    url: http://grafana:3000
+    routes:
+      - name: grafana-route
+        paths: ["/grafana"]
+        strip_path: false
+        preserve_host: true
+
+  # Sign-in is where passwords get guessed; the services throttle it too.
+  - name: auth-login
+    url: http://auth-service:3001
+    routes:
+      - name: auth-login-route
+        paths: ["/auth/login", "/auth/system/login"]
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 20
+          policy: local
+          limit_by: ip
+  # Service-to-service and scrape endpoints. Callers reach them on the cluster
+  # network; from outside they answer exactly like a path Kong has no route for.
+  - name: blocked-internal
+    url: http://127.0.0.1:1
+    routes:
+      - name: blocked-internal-route
+        paths: ["/auth/internal", "/fleet/internal", "/auth/metrics", "/fleet/metrics"]
+        strip_path: false
+    plugins:
+      - name: request-termination
+        config:
+          status_code: 404
+          message: "no Route matched with those values"
+
+plugins:
+  # Local-default CORS policy for web client -> Kong API calls.
+  # Tighten `origins` per environment before production rollout.
+  - name: cors
+    config:
+      origins:
+        - "*"
+      methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+      headers:
+        - Accept
+        - Accept-Version
+        - Authorization
+        - Content-Length
+        - Content-Type
+        - X-Requested-With
+        - X-Correlation-Id
+        - X-Tenant-Id
+      exposed_headers:
+        - X-Correlation-Id
+      credentials: false
+      max_age: 3600
+      preflight_continue: false
