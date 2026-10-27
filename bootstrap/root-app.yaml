@@ -1,5 +1,5 @@
 # App-of-apps root. Applied ONCE, manually, during cluster bootstrap
-# (see install.sh step 3c). After this exists, ArgoCD watches the `apps/`
+# (by ansible/site.yml). After this exists, ArgoCD watches the `apps/`
 # directory itself — any Application manifest added there (e.g. a new
 # service's apps/<service>.yaml) is picked up and synced automatically on
 # the next reconcile. No further `kubectl apply` is ever needed to register

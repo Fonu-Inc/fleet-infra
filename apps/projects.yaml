@@ -50,7 +50,6 @@ metadata:
 spec:
   sourceRepos:
     - https://github.com/Fonu-Inc/truckmoov-gitops
-    - https://helm.doppler.com
   destinations:
     - server: https://kubernetes.default.svc
       namespace: truckmoov

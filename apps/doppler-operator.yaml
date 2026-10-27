@@ -8,9 +8,9 @@ metadata:
 spec:
   project: truckmoov-platform
   source:
-    repoURL: https://helm.doppler.com
-    chart: doppler-kubernetes-operator
-    targetRevision: 1.7.5
+    repoURL: https://github.com/Fonu-Inc/truckmoov-gitops
+    targetRevision: main
+    path: manifests/doppler-operator
   destination:
     server: https://kubernetes.default.svc
     namespace: doppler-operator-system
