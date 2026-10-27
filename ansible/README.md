@@ -99,11 +99,23 @@ You need:
   DOPPLER_TOKEN_SECRET        doppler-token-secret        stg (the ghcr pull secret)
   ```
 
-  ```bash
-  export DOPPLER_TOKEN_PLATFORM=dp.st...
-  export DOPPLER_TOKEN_AUTH=dp.st...
-  # ...one line per token above
-  ```
+  Export them whichever way suits you:
+
+  - **By hand**, one line per token:
+
+    ```bash
+    export DOPPLER_TOKEN_PLATFORM=dp.st...
+    export DOPPLER_TOKEN_AUTH=dp.st...
+    # ...and so on for the rest
+    ```
+
+  - **Copied from the running k3s cluster**, before the run removes it:
+
+    ```bash
+    for s in platform auth fleet realtime tracking notification dispatch secret; do
+      export DOPPLER_TOKEN_${s^^}="$(k3s kubectl -n doppler-operator-system get secret doppler-token-$s -o jsonpath='{.data.serviceToken}' | base64 -d)"
+    done
+    ```
 
 Log in to the server the usual way, switch to root, install Ansible (`apt install ansible`), export the tokens, then:
 
