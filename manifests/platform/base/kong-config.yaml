@@ -139,6 +139,30 @@ data:
           - name: dispatch-docs-openapi-route
             paths: ["/openapi/dispatch.json"]
             strip_path: true
+      - name: console-service
+        url: http://console-service:3006
+        routes:
+          - name: console-route
+            paths: ["/console"]
+            strip_path: false
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 1200
+              policy: local
+              limit_by: ip
+      - name: console-docs-service
+        url: http://console-service:3006
+        routes:
+          - name: console-docs-route
+            paths: ["/docs/console"]
+            strip_path: false
+      - name: console-docs-openapi-service
+        url: http://console-service:3006/docs/console-json
+        routes:
+          - name: console-docs-openapi-route
+            paths: ["/openapi/console.json"]
+            strip_path: true
       - name: grafana-service
         url: http://grafana:3000
         routes:
