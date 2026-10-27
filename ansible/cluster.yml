@@ -34,52 +34,35 @@
       register: existing_tokens
       changed_when: false
 
-    - name: Create a Doppler service token for each missing secret (Doppler CLI)
+    - name: Create a Doppler service token for each missing secret (local)
       delegate_to: localhost
       become: false
       ansible.builtin.command: >-
-        doppler configs tokens create
-        {{ local_token_prefix if is_local else 'k8s-' }}{{ item.value.config }}-{{ ansible_facts['date_time'].date }}
+        doppler configs tokens create {{ local_token_prefix }}{{ item.value.config }}-{{ ansible_facts['date_time'].date }}
         -p truckmoov -c {{ item.value.config }} --plain
       loop: "{{ needed }}"
-      when: doppler_token is not defined and ("secret/" ~ item.value.secret) not in existing_tokens.stdout_lines
-      register: cli_tokens
+      when: is_local and ("secret/" ~ item.value.secret) not in existing_tokens.stdout_lines
+      register: new_tokens
       changed_when: true
       no_log: true
 
-    - name: Create a Doppler service token for each missing secret (API)
-      ansible.builtin.uri:
-        url: https://api.doppler.com/v3/configs/config/tokens
-        method: POST
-        headers:
-          Authorization: "Bearer {{ doppler_token }}"
-        body_format: json
-        body:
-          project: truckmoov
-          config: "{{ item.value.config }}"
-          name: "{{ local_token_prefix if is_local else 'k8s-' }}{{ item.value.config }}-{{ ansible_facts['date_time'].date }}"
-          access: read
-      loop: "{{ needed }}"
-      when: doppler_token is defined and ("secret/" ~ item.value.secret) not in existing_tokens.stdout_lines
-      register: api_tokens
-      changed_when: true
-      no_log: true
-
-    - name: Store the tokens for the operator
+    - name: Store the new tokens for the operator (local)
       ansible.builtin.command: kubectl -n doppler-operator-system apply -f -
       args:
-        stdin: "{{ token_secret | to_json }}"
-      vars:
-        token_secret:
-          apiVersion: v1
-          kind: Secret
-          metadata:
-            name: "{{ item.item.value.secret }}"
-          stringData:
-            serviceToken: "{{ item.stdout | default(item.json.token.key | default('')) | trim }}"
-      loop: "{{ cli_tokens.results + api_tokens.results }}"
-      when: item.stdout is defined or item.json is defined
+        stdin: "{{ {'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': item.item.value.secret}, 'stringData': {'serviceToken': item.stdout | trim}} | to_json }}"
+      loop: "{{ new_tokens.results }}"
+      when: item.stdout is defined
       changed_when: true
+      no_log: true
+
+    - name: Store the exported tokens for the operator (server)
+      ansible.builtin.command: kubectl -n doppler-operator-system apply -f -
+      args:
+        stdin: "{{ {'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': item.value.secret}, 'stringData': {'serviceToken': lookup('env', item.value.secret | upper | replace('-', '_')) | trim}} | to_json }}"
+      loop: "{{ needed }}"
+      when: not is_local
+      register: stored
+      changed_when: "'unchanged' not in stored.stdout"
       no_log: true
 
     # On the server ArgoCD installs the operator and these definitions from git.

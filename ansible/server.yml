@@ -1,10 +1,16 @@
-- name: The server secrets are passed in
+- name: The ArgoCD secrets are passed in
   ansible.builtin.assert:
     that:
       - gitops_repo_token is defined
       - argocd_admin_password is defined
-      - doppler_token is defined
-    fail_msg: pass -e gitops_repo_token=... -e argocd_admin_password=... -e doppler_token=...
+    fail_msg: pass -e gitops_repo_token=... -e argocd_admin_password=...
+
+- name: The Doppler service tokens are exported
+  ansible.builtin.assert:
+    that: lookup('env', item) | length > 0
+    fail_msg: export {{ item }} (the service token of its Doppler config) before running
+    quiet: true
+  loop: "{{ doppler_map.values() | map(attribute='secret') | map('upper') | map('replace', '-', '_') | list }}"
 
 - name: Remove k3s
   ansible.builtin.command: /usr/local/bin/k3s-uninstall.sh

@@ -26,6 +26,7 @@
       tracking: { secret: doppler-token-tracking, config: stg_tracking, cr: doppler-secrets/tracking-secret.yaml }
       notification: { secret: doppler-token-notification, config: stg_notification, cr: doppler-secrets/notification-secret.yaml }
       dispatch: { secret: doppler-token-dispatch, config: stg_dispatch, cr: platform/overlays/dev/doppler-dispatch-secret.yaml }
+      ghcr: { secret: doppler-token-secret, config: stg, cr: platform/overlays/dev/doppler-ghcr-secret.yaml }
     app_builds:
       auth: { repo: truckmoov-services-ts, dockerfile: Dockerfile.auth, context: . }
       fleet: { repo: truckmoov-services-ts, dockerfile: Dockerfile.fleet, context: . }

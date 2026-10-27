@@ -82,28 +82,47 @@ Format: one `KEY=value` per line.
 
 Run it **on the server itself, as root**. Root is needed once, to install Kubernetes (containerd, the kubelet and kernel settings are system services). After that the `deploy` user runs `kubectl` and `helm`, and ArgoCD deploys the apps from git.
 
-You need three values. Pass them on the command line; nothing is installed for them on the server:
+You need:
 
 - `gitops_repo_token`: a GitHub token that can read `truckmoov-gitops` (ArgoCD uses it to pull the repo).
 - `argocd_admin_password`: the password for the ArgoCD admin login.
-- `doppler_token`: a Doppler token that can create service tokens in the `truckmoov` project, ideally a service account limited to it. The run uses it once to create one read-only token per config for the cluster. Revoke it afterwards; the cluster keeps working on the read-only tokens.
+- The eight Doppler service tokens, one per Doppler config, exported as environment variables. The run stores each in the cluster secret of the same name:
 
-Log in to the server the usual way, switch to root, install Ansible (`apt install ansible`), then:
+  ```
+  DOPPLER_TOKEN_PLATFORM      doppler-token-platform      stg_platform
+  DOPPLER_TOKEN_AUTH          doppler-token-auth          stg_auth
+  DOPPLER_TOKEN_FLEET         doppler-token-fleet         stg_fleet
+  DOPPLER_TOKEN_REALTIME      doppler-token-realtime      stg_realtime
+  DOPPLER_TOKEN_TRACKING      doppler-token-tracking      stg_tracking
+  DOPPLER_TOKEN_NOTIFICATION  doppler-token-notification  stg_notification
+  DOPPLER_TOKEN_DISPATCH      doppler-token-dispatch      stg_dispatch
+  DOPPLER_TOKEN_SECRET        doppler-token-secret        stg (the ghcr pull secret)
+  ```
+
+  While k3s still runs, this exports them from it:
+
+  ```bash
+  for s in platform auth fleet realtime tracking notification dispatch secret; do
+    export DOPPLER_TOKEN_${s^^}="$(k3s kubectl -n doppler-operator-system get secret doppler-token-$s -o jsonpath='{.data.serviceToken}' | base64 -d)"
+  done
+  ```
+
+Log in to the server the usual way, switch to root, install Ansible (`apt install ansible`), export the tokens, then:
 
 ```bash
 git clone https://github.com/Fonu-Inc/truckmoov-gitops.git /root/truckmoov-gitops
 cd /root/truckmoov-gitops
-ansible-playbook -i localhost, ansible/site.yml -e target=server \
-  -e gitops_repo_token=<token> -e argocd_admin_password=<password> -e doppler_token=<token>
+ ansible-playbook -i localhost, ansible/site.yml -e target=server \
+  -e gitops_repo_token=<token> -e argocd_admin_password=<password>
 ```
 
-Start the command with a space so the tokens stay out of the shell history (works when `echo $HISTCONTROL` shows `ignorespace` or `ignoreboth`, Ubuntu's default).
+The leading space keeps the values out of the shell history when `echo $HISTCONTROL` shows `ignorespace` or `ignoreboth` (Ubuntu's default).
 
 Without `-e target=server` it refuses to run as root, because on `localhost` it would otherwise build a local dev cluster.
 
 The run:
 
-1. Stops before changing anything if any of the three values is missing.
+1. Stops before changing anything if a value or token is missing, naming it.
 2. Removes k3s if it is there.
 3. Prepares the host and installs containerd, Kubernetes and Helm at pinned versions.
 4. Creates the cluster with kubeadm and gives `deploy` its kubeconfig (`/home/deploy/.kube/config`). Another user: `-e kube_user=<name>`.
@@ -150,4 +169,4 @@ docker buildx imagetools inspect <image>:<new-version> | grep Digest
 | Start over completely | `... -e state=absent`, then run it again |
 | Linux: "Docker is installed. Log out and back in" | Do that once, then re-run |
 | "Running as root builds a local dev cluster" | On the server, add `-e target=server`. On your machine, run it as your own user |
-| "pass -e gitops_repo_token=..." | Pass all three values (see On the server) |
+| "pass -e gitops_repo_token=..." or "export DOPPLER_TOKEN_..." | Pass or export the named value (see On the server) |
