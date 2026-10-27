@@ -159,6 +159,23 @@
     owner: "{{ kube_user | default('deploy') }}"
     mode: "0600"
 
+- name: Is ufw on
+  ansible.builtin.command: ufw status
+  register: ufw_status
+  changed_when: false
+  failed_when: false
+
+# With ufw denying outgoing traffic, the API server behind 10.43.0.1 and every pod are unreachable from the node.
+- name: Let the node reach the API server and pods, and pods reach the node
+  ansible.builtin.command: "ufw {{ item }}"
+  loop:
+    - "allow out to {{ ansible_facts['default_ipv4']['address'] }} port 6443 proto tcp comment 'k8s: API server via service IP'"
+    - "allow out to 10.42.0.0/16 comment 'k8s: node to pods'"
+    - "allow in from 10.42.0.0/16 comment 'k8s: pods to node'"
+  register: ufw_rules
+  changed_when: "'Skipping' not in ufw_rules.stdout"
+  when: "'Status: active' in ufw_status.stdout"
+
 - name: Shared cluster steps
   ansible.builtin.include_tasks:
     file: cluster.yml
