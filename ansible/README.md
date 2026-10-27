@@ -99,12 +99,10 @@ You need:
   DOPPLER_TOKEN_SECRET        doppler-token-secret        stg (the ghcr pull secret)
   ```
 
-  While k3s still runs, this exports them from it:
-
   ```bash
-  for s in platform auth fleet realtime tracking notification dispatch secret; do
-    export DOPPLER_TOKEN_${s^^}="$(k3s kubectl -n doppler-operator-system get secret doppler-token-$s -o jsonpath='{.data.serviceToken}' | base64 -d)"
-  done
+  export DOPPLER_TOKEN_PLATFORM=dp.st...
+  export DOPPLER_TOKEN_AUTH=dp.st...
+  # ...one line per token above
   ```
 
 Log in to the server the usual way, switch to root, install Ansible (`apt install ansible`), export the tokens, then:
@@ -116,7 +114,7 @@ cd /root/truckmoov-gitops
   -e gitops_repo_token=<token> -e argocd_admin_password=<password>
 ```
 
-The leading space keeps the values out of the shell history when `echo $HISTCONTROL` shows `ignorespace` or `ignoreboth` (Ubuntu's default).
+Start each `export` and the command with a space; that keeps the values out of the shell history when `echo $HISTCONTROL` shows `ignorespace` or `ignoreboth` (Ubuntu's default).
 
 Without `-e target=server` it refuses to run as root, because on `localhost` it would otherwise build a local dev cluster.
 
