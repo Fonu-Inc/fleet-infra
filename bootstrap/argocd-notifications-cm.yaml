@@ -64,21 +64,21 @@ data:
       ntfy-deployed:
         method: POST
         body: |
-          {{.app.metadata.name}} synced to {{.app.status.sync.revision}} and is Healthy
+          {{.app.metadata.name}} synced to {{.app.status.operationState.syncResult.revision}} and is Healthy
 
   trigger.on-sync-failed: |
     - when: app.status.operationState.phase in ['Error', 'Failed']
-      oncePer: app.status.sync.revision
+      oncePer: app.status.operationState?.syncResult?.revision
       send: [app-sync-failed]
 
   trigger.on-health-degraded: |
     - when: app.status.health.status == 'Degraded'
-      oncePer: app.status.sync.revision
+      oncePer: app.status.operationState?.syncResult?.revision
       send: [app-health-degraded]
 
   trigger.on-deployed: |
     - when: app.status.operationState.phase == 'Succeeded' and app.status.health.status == 'Healthy'
-      oncePer: app.status.sync.revision
+      oncePer: app.status.operationState?.syncResult?.revision
       send: [app-deployed]
 
   # Applies to every ArgoCD Application without per-app annotations.

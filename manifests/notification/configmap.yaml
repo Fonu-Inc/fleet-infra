@@ -16,7 +16,7 @@ data:
   POSTGRES_SSLMODE: disable
   REDIS_ADDR: redis:6379
   REDIS_DB: "0"
-  WHATSAPP_API_BASE_URL: https://graph.facebook.com/v18.0
+  WHATSAPP_API_BASE_URL: https://graph.facebook.com/v23.0
   DOTGO_BASE_URL: https://konnect.dotgo.com
   DOTGO_TRANSACTIONAL_SENDER_MASK: FONU
   # Dotgo posts delivery receipts here. The route also needs DOTGO_WEBHOOK_SECRET
