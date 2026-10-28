@@ -293,7 +293,10 @@
   ansible.builtin.command: kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge -p '{"data":{"server.insecure":"true"}}'
   register: insecure
   changed_when: "'no change' not in insecure.stdout"
-  notify: Restart ArgoCD server
+
+- name: Restart ArgoCD to apply it
+  ansible.builtin.command: kubectl -n argocd rollout restart deploy/argocd-server
+  when: insecure.changed
 
 - name: ArgoCD NodePort, read access to this repo, notifications
   ansible.builtin.command: kubectl apply -f -

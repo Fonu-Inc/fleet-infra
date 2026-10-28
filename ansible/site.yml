@@ -133,8 +133,3 @@
       ansible.builtin.service:
         name: containerd
         state: restarted
-
-    - name: Restart ArgoCD server
-      become: true
-      ansible.builtin.command: kubectl -n argocd rollout restart deploy/argocd-server
-      changed_when: true
