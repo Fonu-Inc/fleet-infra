@@ -184,3 +184,12 @@ What failed under k6, what we changed, and why. Covers rate limits, capacity, Re
 | `truckmoov-services-go` | `55bd058` | NATS log Debug; sync publish for 503 |
 | `truckmoov-services-go` | (this) | PublishAsync overlap + ordered async history |
 | `truckmoov-gitops` | (this) | NATS CPU bump + tracking image bump |
+
+## 20. Capacity round 3 (ingest upstream med ~170ms at 1k VU)
+
+| | |
+|---|---|
+| **Bad** | Tracking floor 6 replicas / Redis 500m still left ingest Kong-upstream med ~170ms and fat p95 under 1k GPS VUs after PubAck overlap + GET skip. |
+| **Fixed** | Tracking HPA min 12 / max 24; Redis requests 1 CPU (limit 4). k6 GPS_ONLY=1 isolates ingest from signup contention. |
+| **Why** | Per-pod work was already ~ms on a warm path; the remaining gap is horizontal capacity on tracking+Redis under concurrent PubAck+SET. |
+

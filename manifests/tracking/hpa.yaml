@@ -7,8 +7,8 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: tracking-service
-  minReplicas: 6
-  maxReplicas: 16
+  minReplicas: 12
+  maxReplicas: 24
   metrics:
     - type: Resource
       resource:

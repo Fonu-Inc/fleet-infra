@@ -50,10 +50,10 @@ spec:
           resources:
             # Ingest still Redis-bound after pool fix; raise CPU so AOF+pipeline keep up.
             requests:
-              cpu: 500m
+              cpu: "1"
               memory: 1Gi
             limits:
-              cpu: "2"
+              cpu: "4"
               memory: 2Gi
           volumeMounts:
             - name: redis-data
