@@ -21,6 +21,23 @@ spec:
           # Timescale-enabled Postgres 16 — backs the device telemetry time-series
           # (signal/battery/fuel/engine history + 24h aggregates).
           image: timescale/timescaledb:2.17.2-pg16@sha256:4e459e217f00cbb09920c34d245501e63427e6767a495de57ce76823ff280f12
+          # Best-effort telemetry: sync off + larger buffers cut WAL/fsync cost under ingest spikes.
+          args:
+            - postgres
+            - -c
+            - shared_buffers=256MB
+            - -c
+            - effective_cache_size=1GB
+            - -c
+            - work_mem=8MB
+            - -c
+            - maintenance_work_mem=128MB
+            - -c
+            - synchronous_commit=off
+            - -c
+            - max_wal_size=1GB
+            - -c
+            - checkpoint_completion_target=0.9
           ports:
             - name: postgres
               containerPort: 5432
@@ -41,10 +58,11 @@ spec:
               value: /var/lib/postgresql/data/pgdata
           resources:
             requests:
-              cpu: "250m"
-              memory: "512Mi"
-            limits:
+              cpu: "500m"
               memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "2Gi"
           volumeMounts:
             - name: timescaledb-data
               mountPath: /var/lib/postgresql/data

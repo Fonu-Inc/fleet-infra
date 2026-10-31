@@ -13,6 +13,9 @@ data:
   TIMESCALE_HOST: timescaledb
   TIMESCALE_PORT: "5432"
   TIMESCALE_DB: telemetry
+  # Async Timescale writers share this pool; default 10 starved under 1k VU ingest.
+  DB_MAX_OPEN_CONNS: "25"
+  DB_MAX_IDLE_CONNS: "10"
   VALHALLA_URL: http://valhalla:8002
   TRACKING_ROAD_MATCH_ENABLED: "true"
   # GPS ingest shares a few gateway IPs; default 100 RPS/IP starves live tracking.
