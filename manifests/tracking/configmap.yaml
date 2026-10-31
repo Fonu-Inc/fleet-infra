@@ -17,7 +17,8 @@ data:
   DB_MAX_OPEN_CONNS: "25"
   DB_MAX_IDLE_CONNS: "10"
   VALHALLA_URL: http://valhalla:8002
-  TRACKING_ROAD_MATCH_ENABLED: "true"
+  # Road match is async but still burns NATS/Valhalla under GPS flood; re-enable after ingest SLO holds.
+  TRACKING_ROAD_MATCH_ENABLED: "false"
   # GPS ingest shares a few gateway IPs; default 100 RPS/IP starves live tracking.
   RATE_LIMIT_RPS: "0"
   RATE_LIMIT_BURST: "0"

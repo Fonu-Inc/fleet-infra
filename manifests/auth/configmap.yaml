@@ -18,5 +18,6 @@ data:
   FLEET_SERVICE_URL: http://fleet-service:3002
   AUDIT_TRUSTED_PROXIES: "10.42.0.0/16"
   # Defaults (2 rps / 120 burst) stall concurrent apply under load; keep a ceiling for abuse.
-  ONBOARDING_RATE_LIMIT_RPS: "50"
-  ONBOARDING_RATE_LIMIT_BURST: "500"
+  # 50/500 still timed out under 1k-VU signup scenario; raise ceiling again.
+  ONBOARDING_RATE_LIMIT_RPS: "200"
+  ONBOARDING_RATE_LIMIT_BURST: "2000"
