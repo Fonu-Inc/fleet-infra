@@ -48,12 +48,13 @@ spec:
           # Starting defaults, sized above the general baseline for the
           # in-memory working set — tune with real usage data.
           resources:
+            # Tracking latest/history + IMEI cache sit here; 100m CPU saturated under GPS flood.
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 250m
+              memory: 512Mi
             limits:
-              cpu: 500m
-              memory: 1Gi
+              cpu: "1"
+              memory: 2Gi
           volumeMounts:
             - name: redis-data
               mountPath: /data

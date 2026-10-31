@@ -9,7 +9,8 @@ metadata:
     app.kubernetes.io/name: tracking-service
     app.kubernetes.io/component: backend
 spec:
-  replicas: 2
+  # HPA owns replicas after apply; keep a floor here for first install.
+  replicas: 3
   selector:
     matchLabels:
       app.kubernetes.io/name: tracking-service
@@ -56,9 +57,10 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 3
           resources:
+            # Load tests at 1k VUs dial-timeouted on 100m/500m; GPS ingest is CPU+Redis heavy.
             requests:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 250m
+              memory: 256Mi
             limits:
-              cpu: 500m
-              memory: 512Mi
+              cpu: "1"
+              memory: 1Gi

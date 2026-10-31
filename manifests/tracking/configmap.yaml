@@ -15,3 +15,6 @@ data:
   TIMESCALE_DB: telemetry
   VALHALLA_URL: http://valhalla:8002
   TRACKING_ROAD_MATCH_ENABLED: "true"
+  # GPS ingest shares a few gateway IPs; default 100 RPS/IP starves live tracking.
+  RATE_LIMIT_RPS: "0"
+  RATE_LIMIT_BURST: "0"

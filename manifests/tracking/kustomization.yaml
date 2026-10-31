@@ -5,6 +5,7 @@ resources:
 - configmap.yaml
 - service.yaml
 - deployment.yaml
+- hpa.yaml
 - serviceaccount.yaml
 components:
 - ../components/pod-security

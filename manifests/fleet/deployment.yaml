@@ -58,9 +58,10 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 3
           resources:
+            # Vehicle/device create hit 60s+ under 1k-VU spike on 100m/500m.
             requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              cpu: 500m
+              cpu: 250m
               memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
