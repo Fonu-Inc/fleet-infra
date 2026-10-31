@@ -80,10 +80,12 @@ spec:
             - name: GOMEMLIMIT
               value: 900MiB
           resources:
+            # JetStream file ack under ~1k GPS RPS starved on 100m; raise floor.
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 500m
+              memory: 512Mi
             limits:
+              cpu: "2"
               memory: 1Gi
           ports:
             - containerPort: 4222
