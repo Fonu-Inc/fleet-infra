@@ -193,3 +193,11 @@ What failed under k6, what we changed, and why. Covers rate limits, capacity, Re
 | **Fixed** | Tracking HPA min 12 / max 24; Redis requests 1 CPU (limit 4). k6 GPS_ONLY=1 isolates ingest from signup contention. |
 | **Why** | Per-pod work was already ~ms on a warm path; the remaining gap is horizontal capacity on tracking+Redis under concurrent PubAck+SET. |
 
+## 21. JetStream file PubAck on GPS location events
+
+| | |
+|---|---|
+| **Bad** | Every ingest waited for JetStream *file* PubAck. Under 1k VU that alone kept Kong-upstream med ~170ms+ with fat tails even after Redis/overlap fixes. |
+| **Fixed** | Location updates use JetStream `PublishAsync` + connection `FlushTimeout(100ms)` — do **not** wait for PubAck. Durable/core consumers still receive the event; Flush failure still returns 503. |
+| **Why** | PubAck waits on disk under flood; Flush only needs the server to accept the bytes. Live path SoT is Redis. |
+
