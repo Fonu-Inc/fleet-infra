@@ -201,3 +201,11 @@ What failed under k6, what we changed, and why. Covers rate limits, capacity, Re
 | **Fixed** | Location updates use JetStream `PublishAsync` + connection `FlushTimeout(100ms)` — do **not** wait for PubAck. Durable/core consumers still receive the event; Flush failure still returns 503. |
 | **Why** | PubAck waits on disk under flood; Flush only needs the server to accept the bytes. Live path SoT is Redis. |
 
+## 22. TELEMETRY_MAX_SPEED_KPH forced Redis GET on every ingest
+
+| | |
+|---|---|
+| **Bad** | Default `TELEMETRY_MAX_SPEED_KPH=250` made ingest always `Get` the previous fix for haversine, even when PubAck was already off the hot path. Under 1k VU that extra Redis RTT kept upstream med ~170ms. |
+| **Fixed** | Gitops sets `TELEMETRY_MAX_SPEED_KPH=0` for the spike profile (re-enable after p98 holds). k6 fix_times use a 2027 base so leftover far-future Redis stamps do not mark every publish out_of_order. |
+| **Why** | Speed-jump filter is good product hygiene; it is the wrong default on the 1k-VU critical path once Redis snapshot + NATS flush already protect live tracking. |
+

@@ -22,3 +22,6 @@ data:
   # GPS ingest shares a few gateway IPs; default 100 RPS/IP starves live tracking.
   RATE_LIMIT_RPS: "0"
   RATE_LIMIT_BURST: "0"
+  # Default 250 forces a Redis GET on every fix for haversine; under 1k VU that
+  # RTT dominated Kong-upstream. Re-enable after ingest p98 holds.
+  TELEMETRY_MAX_SPEED_KPH: "0"
