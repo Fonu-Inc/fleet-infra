@@ -84,7 +84,7 @@ spec:
             # JetStream file ack under ~1k GPS RPS; 2 CPU still showed 38ms
             # idle Ping spikes during recovery. 20-core node has headroom.
             requests:
-              cpu: "1"
+              cpu: "2"
               memory: 1Gi
             limits:
               cpu: "4"
