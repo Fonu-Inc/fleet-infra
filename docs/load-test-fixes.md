@@ -284,6 +284,32 @@ Changes in this round: Timescale 1→6 CPU / 2→4Gi, NATS 1→4 CPU / 1→2Gi, 
 
 **Open item:** the NATS `PublishAsync` window was 4,096; at ~80–95 publishes/s/pod it fills in ~43s and blocks the hot path. The final change raises it to 65,536 (≈11 min at that rate) so a 5m spike should not stall; if p98 still misses, the next step is a bounded background JetStream publisher rather than a bigger window.
 
+## 27. 975-device clean 1k + the p98 ceiling
+
+The tenant token allowed a real one-device-per-VU run for the first time:
+
+- Seeded **975 devices** through the public fleet API with a 16-worker script (the k6 setup was sequential and too slow for the token window).
+- Warmed tracking's identity snapshot after seeding; it loaded **1,744 devices**. This removed both the 0.1% out-of-order skips and the identity 503s (12,946 → 0).
+- Best clean config: tracking HPA **12–16**, request **500m / limit 1 CPU**; Redis 1 request / 4 limit, **in-memory**, `system-cluster-critical`; NATS 1 request / 4 limit, **65,536 async window**; Timescale 1 request / 6 limit; Kong 3 × 500m / 2 CPU with access log off.
+
+| Metric | Value |
+|---|---|
+| Writes | 104,175 over 2m (**868 RPS**) |
+| Accepted / skipped / published | **100%** / 0.1% / 104,047 (867/s) |
+| Errors | **0 4xx, 0 5xx** |
+| Kong upstream | **med 120ms**, p90 561ms, p95 888ms — **p98 still fails** |
+| App-side | p50 ~50–70ms, p95 ~300ms (sampled) |
+
+A CPU-share shift from tracking to dependencies (tracking request 250m) regressed the median to 395ms; it was **reverted** to the 500m/1-CPU-cap configuration above.
+
+**Conclusion:** reliability and throughput are solved at 1k (100% accepted, zero errors, ~870–1,140 RPS). The p98 <100ms requirement is **not** met: the median is 120ms and the p95 tail is 888ms. The remaining cost is the in-request Redis identity GET + latest-location pipeline + NATS publish, plus CPU scheduling on a single 20-vCPU node. Further gains require an architectural change:
+
+1. Pod-local IMEI cache to remove the Redis GET from every fix.
+2. Bounded background JetStream publisher (or core NATS live + async durable) so the HTTP path never waits on NATS.
+3. A second node/worker, since 16 tracking pods × 1 CPU + dependencies already fill the 20-core request budget at peak.
+
+The requirement stays open; the system is stable and documented.
+
 ## Repro after deploy
 
 ```bash
