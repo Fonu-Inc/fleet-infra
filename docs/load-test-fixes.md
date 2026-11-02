@@ -255,11 +255,34 @@ After §24 (pool 6, max_connections 200, rate-limited logs, access logs off) and
 
 **The remaining latency is inside the app/dependencies, not Kong.** With 1% sampled access logs, the 500 VU run measured app-side p50 37ms / p95 216ms / p98 301ms while Kong upstream p95 was 300ms — they match. A `/tracking/ready` probe (NATS flush + Redis ping) took **23–431ms upstream** during the same run, so Redis/NATS are queueing under load.
 
-**Capacity finding.** This is a single-node kubeadm cluster. The tracking HPA floor of 12 × 500m CPU requests (plus Kong/NATS/Redis/Timescale) consumed the node’s request budget. When the Redis pod was deliberately rolled to test disk persistence, the replacement could not schedule and the API returned 502 (`/tracking/health`, `/tracking/ready`). Lowering the HPA to 6/12 freed enough CPU for Redis to come back. The service is up, but 6 pods raises the 50 VU p95 from 49ms to 83ms and the 1k p98 is still far from 100ms.
+**Scheduling finding, not raw capacity.** The node has **20 vCPU, 20 allocatable**, and was only ~19% used at idle. When Redis was deliberately rolled, the replacement could not schedule because the tracking HPA had scaled toward 24 × 500m CPU requests and Redis had no PriorityClass; the scheduler places by requests, not by actual usage. Lowering the HPA floor to 6 recovered Redis. The durable fix is 12–16 tracking pods with `priorityClassName: system-cluster-critical` on Redis/NATS/Timescale/Kong, not a bigger node. The p98 gap is app/NATS queueing, not raw CPU.
 
-**Conclusion so far:** reliability, failure rate, and throughput are fixed. The p98 target is now limited by single-node CPU/dependency queueing. The next lever is hardware (more cores / a second node) or a lighter ingest path (see §26 if we get the node numbers).
+**Conclusion so far:** reliability, failure rate, and throughput are fixed. The p98 target is still open; the next lever is the NATS async publish window / durable path, not more hardware.
 
 **Operational note:** rolling Redis with `strategy: Recreate` while the node is at its request ceiling is an outage risk. Add a PriorityClass for Redis/NATS/Timescale/Kong or keep the HPA floor below the node’s request budget before the next Redis restart.
+
+## 26. Redis stale-pool outage + final 1k measurement
+
+| | |
+|---|---|
+| **Bad** | After a Redis restart, every pooled socket in every tracking pod is dead. The readiness probe receives a `broken pipe`, the pod goes unready, and because unready pods get no traffic the 128-socket pool drains one probe at a time — the API stayed 502 for minutes even though Redis was already `Ready to accept connections`. |
+| **Fixed** | `pkg/redis.Store` now retries once on `EOF`/`EPIPE`/`ECONNRESET`/`broken pipe` and drops the idle pool before retrying, so one stale socket cannot strand a pod. Tracking pods were rolled once to clear the existing pools. |
+| **Why** | A cache client must survive a cache restart without a pod restart; the readiness gate otherwise turns a transient dependency blip into a self-sustaining outage. |
+
+**Final tuned 1k run (80 preset IMEIs, 2m):**
+
+| Metric | Value |
+|---|---|
+| Writes | 137,325 (1,144 RPS) |
+| Accepted / skipped / published | 100% / 11.6% / 121,425 (870/s) |
+| Errors | 0 4xx, 0 5xx |
+| Kong upstream | med 148ms, p90 519ms, p95 676ms — **p98 still fails** |
+| App-side (1% sample) | p50 77ms, p90 286ms, p95 369ms, p98 437ms |
+| Timescale | 24 rate-limited failure logs (was 24,569) |
+
+Changes in this round: Timescale 1→6 CPU / 2→4Gi, NATS 1→4 CPU / 1→2Gi, Redis fully in-memory with critical priority, HPA 12–16, Kong 3×2 CPU with access logs off. The 11.6% skip is still the 80-device harness artifact.
+
+**Open item:** the NATS `PublishAsync` window was 4,096; at ~80–95 publishes/s/pod it fills in ~43s and blocks the hot path. The final change raises it to 65,536 (≈11 min at that rate) so a 5m spike should not stall; if p98 still misses, the next step is a bounded background JetStream publisher rather than a bigger window.
 
 ## Repro after deploy
 
