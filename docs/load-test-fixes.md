@@ -336,6 +336,37 @@ Quota was raised to 6,000 vehicles / 12,000 devices. A parallel fleet-API seeder
 
 The 5k run is a clean scale-to-failure measurement: the live path (Redis + NATS) absorbs ~1k fixes/s and the API stays up, but Timescale persists only ~24% because the async writer/DB cannot keep up under node CPU contention. The p98 gate is far (4.1s p95). Closing 5k needs horizontal capacity and a DB write path sized for the accepted rate, or an explicit sampling policy (persist 1-in-N fixes) so the drop is deliberate rather than backpressure-driven.
 
+## 29. 5,000 VU full mix — where the time actually goes
+
+To answer “is the server really capping 5k?”, I ran the full workload at 5,000 VUs, not just GPS:
+
+- 500 signup VUs, 3,250 GPS VUs, 500 journey VUs (create→attach→GPS→history), 750 read VUs.
+- `SKIP_SEED=1` reused the 4,993 real `imei,vehicleId` pairs; onboarding limit raised to 2,000 RPS; fresh tenant token minted.
+- 96s wall time, 133,923 HTTP requests (1,392 RPS), 131,672 writes (1,369/s), 2,250 reads (23/s), 6.5% ingest 5xx.
+
+| Endpoint | Kong proxy | Server upstream | Client | Diagnosis |
+|---|---|---|---|---|
+| GPS ingest | p95 **27ms** | med 185ms, p95 **917ms** | med 1,105ms, p95 4,425ms | tracking app is the server cap; client/WAN adds |
+| Vehicle list | — | med **3ms** | med **43,534ms** | server responds instantly; 4,993-vehicle payload + WAN/client is the cap |
+| Vehicle create | — | med **19,585ms**, p95 **37,848ms** | med 59,994ms (60s timeout) | fleet service/DB is genuinely server-bound |
+| Signup | — | med 188ms, p95 **11,579ms** | med 1,439ms, p90 54,824ms | auth onboarding tail is server-bound |
+| History | — | med 200ms, p95 584ms | med 1,235ms, p95 2,594ms | tracking moderate |
+
+Key conclusions:
+
+- **Kong is not the cap**: ingest proxy latency p95 is 27ms; the upstream timer (the app) is 185–917ms.
+- **The read path is payload/network-bound, not server-bound**: `/fleet/vehicles` returns the whole 4,993-vehicle list; the fleet service answers in 3ms, then the client spends 43s receiving it. Each of the 750 read VUs completed exactly one list+history+live iteration in 60s.
+- **The fleet create path is server-bound**: 19.6s median upstream and 60s client timeouts at 500 journey VUs. This is the worst server-side path in the full mix.
+- **The 5k GPS-only run was partly client-bound**: 5,000 GPS VUs produced 981 publishes/s at 848ms median; the full mix with only 3,250 GPS VUs produced 1,137 publishes/s at 185ms median. More VUs made the GPS path slower, not faster — the laptop/WAN/5k-TLS concurrency was a cap. The server can do at least ~1.1k GPS/s; the 5k GPS-only test did not prove a 1k server ceiling, it proved a 5k-client/gateway ceiling plus a ~185ms app cost.
+- **Overall 5k all-round is not healthy**: reads take 43s, vehicle creates time out, signup p95 is 11.6s, and 6.5% of ingest is 5xx.
+
+Next fixes, in order of impact:
+
+1. Paginate `/fleet/vehicles` (and make the read scenario request a bounded page). A 5k-row response is not a realistic “read” and dominates the full mix.
+2. Profile fleet vehicle create (19.6s upstream at 500 journey VUs) — quota checks, DB writes, and identity events.
+3. Profile the auth onboarding tail (p95 11.6s at 500 signup VUs).
+4. Run the 5k mix from a cloud load generator in the same region (af-south-1) to remove the laptop/WAN cap, and then re-measure the true server ceiling.
+
 ## Repro after deploy
 
 ```bash
