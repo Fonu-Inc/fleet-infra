@@ -27,6 +27,8 @@ spec:
             - -c
             - shared_buffers=256MB
             - -c
+            - max_connections=200
+            - -c
             - effective_cache_size=1GB
             - -c
             - work_mem=8MB

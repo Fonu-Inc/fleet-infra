@@ -13,9 +13,13 @@ data:
   TIMESCALE_HOST: timescaledb
   TIMESCALE_PORT: "5432"
   TIMESCALE_DB: telemetry
-  # Async Timescale writers share this pool; default 10 starved under 1k VU ingest.
-  DB_MAX_OPEN_CONNS: "25"
-  DB_MAX_IDLE_CONNS: "10"
+  # Async Timescale writers share this pool. 25/pod x 12+ pods exceeded
+  # Timescale's max_connections (100), so every 1k-VU insert failed with
+  # "too many clients". 6/pod x 24 HPA max = 144, under max_connections=200.
+  DB_MAX_OPEN_CONNS: "6"
+  DB_MAX_IDLE_CONNS: "2"
+  DB_CONN_MAX_LIFETIME: "10m"
+  TELEMETRY_ASYNC_INFLIGHT: "8"
   VALHALLA_URL: http://valhalla:8002
   # Road match is async but still burns NATS/Valhalla under GPS flood; re-enable after ingest SLO holds.
   TRACKING_ROAD_MATCH_ENABLED: "false"
