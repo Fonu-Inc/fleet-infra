@@ -35,15 +35,8 @@ spec:
             - containerPort: 6379
           args:
             - redis-server
-            # The live map is a cache, not the durable store: AOF rewrites every
-            # minute at 1k RPS (2470% growth) and the RDB fork both compete with
-            # NATS/Timescale for disk and add latency spikes. Persistence is off
-            # for the flood profile; re-enable after the spike if Redis must
-            # survive a restart. IMEIs/locations are reseeded by the harness.
             - --appendonly
-            - "no"
-            - --save
-            - ""
+            - "yes"
             - --requirepass
             - $(REDIS_PASSWORD)
           env:
