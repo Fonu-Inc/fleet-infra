@@ -61,11 +61,13 @@ spec:
               value: /var/lib/postgresql/data/pgdata
           resources:
             requests:
-              cpu: "500m"
-              memory: "1Gi"
-            limits:
-              cpu: "2"
+              cpu: "1"
               memory: "2Gi"
+            limits:
+              # 1k inserts/s at 48 async writers was cancelling every insert at
+              # the 2s context deadline on 2 CPU. The node has 20 cores.
+              cpu: "6"
+              memory: "4Gi"
           volumeMounts:
             - name: timescaledb-data
               mountPath: /var/lib/postgresql/data
