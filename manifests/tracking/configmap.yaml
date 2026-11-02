@@ -19,7 +19,7 @@ data:
   DB_MAX_OPEN_CONNS: "6"
   DB_MAX_IDLE_CONNS: "2"
   DB_CONN_MAX_LIFETIME: "10m"
-  TELEMETRY_ASYNC_INFLIGHT: "8"
+  TELEMETRY_ASYNC_INFLIGHT: "4"
   VALHALLA_URL: http://valhalla:8002
   # Road match is async but still burns NATS/Valhalla under GPS flood; re-enable after ingest SLO holds.
   TRACKING_ROAD_MATCH_ENABLED: "false"
