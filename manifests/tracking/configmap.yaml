@@ -34,3 +34,6 @@ data:
   # is queued. Revert to flush after the spike (503 still fires when the NATS
   # client is disconnected or the async publish window is full).
   TRACKING_INGEST_PUBLISH_WAIT: "none"
+  # 1% of access logs at Info: enough for app-side p50/p95/p98 from Loki
+  # without the ~1k lines/s that blocked stdout/Loki during the first 1k run.
+  HTTP_ACCESS_LOG_SAMPLE: "100"
