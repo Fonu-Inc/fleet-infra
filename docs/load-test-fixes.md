@@ -221,6 +221,8 @@ What failed under k6, what we changed, and why. Covers rate limits, capacity, Re
 
 **Run status:** code + gitops pushed; deploy and re-run pending. The last 1k sample was interrupted at 10s (8,404 writes, 98% accepted, 170 resets), and immediately afterwards the dev host refused **all** ports from the load generator's public IPv4 while the same host answered external probes. Unblock that IP before the next run; the harness preflight now says so explicitly.
 
+**Operational note (learned the hard way):** never SSH or port-scan the dev host from the load-generator machine. A handful of failed key attempts is enough for the host's all-port ban (sshguard/fail2ban) to reject **every** port from that IP, which looks identical to the API being down. Server access is login → root → deploy on a separate admin path; the load generator should only send HTTPS to `dev-api`. The k6 preflight now checks `/tracking/health` and names a firewall ban instead of dumping thousands of resets.
+
 ## Repro after deploy
 
 ```bash
