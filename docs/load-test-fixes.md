@@ -310,6 +310,32 @@ A CPU-share shift from tracking to dependencies (tracking request 250m) regresse
 
 The requirement stays open; the system is stable and documented.
 
+## 28. 5,000 VU scale-to-failure and write I/O
+
+Quota was raised to 6,000 vehicles / 12,000 devices. A parallel fleet-API seeder attached **4,993 unique IMEIs**, and tracking reloaded the identity snapshot before the run.
+
+| Metric | 5,000 VU / 60s |
+|---|---|
+| HTTP writes | 59,938 (**999/s**) |
+| Ingest accepted / skipped / published | **98.2%** / 0.0% / 58,862 (981/s) |
+| 5xx | 1.8% (identity 645, storage 406, other 22) |
+| Kong upstream | med **848ms**, p90 3,155ms, p95 **4,124ms** |
+| Client | med 5,114ms, p95 12,682ms |
+| Outcome | throughput ceiling ~1k RPS; VUs queue, no collapse |
+
+**I/O at 5k:**
+
+| Path | Volume | Result |
+|---|---|---|
+| HTTP ingest writes | 59,938 (999/s) | 98.2% accepted |
+| NATS JetStream publishes | 58,862 (981/s) | live path kept up |
+| Redis commands (estimate) | ~176k/min (~2.9k/s: identity GET + SETEX/SADD + history EVAL) | in-memory, persistence off; 62 history-append failures, 35 suspension reload failures |
+| Timescale attempted inserts | 14,198 (58,862 − 44,664 dropped at the async cap) | 111 failures; **~14,087 persisted (~24%)** |
+| Timescale dropped at async cap | **44,664** | the writer cap (4/pod) could not keep up with 981/s |
+| Redis disk I/O | 0 | AOF/RDB disabled for the flood profile |
+
+The 5k run is a clean scale-to-failure measurement: the live path (Redis + NATS) absorbs ~1k fixes/s and the API stays up, but Timescale persists only ~24% because the async writer/DB cannot keep up under node CPU contention. The p98 gate is far (4.1s p95). Closing 5k needs horizontal capacity and a DB write path sized for the accepted rate, or an explicit sampling policy (persist 1-in-N fixes) so the drop is deliberate rather than backpressure-driven.
+
 ## Repro after deploy
 
 ```bash
