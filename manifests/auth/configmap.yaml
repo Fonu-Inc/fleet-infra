@@ -19,5 +19,6 @@ data:
   AUDIT_TRUSTED_PROXIES: "10.42.0.0/16"
   # Defaults (2 rps / 120 burst) stall concurrent apply under load; keep a ceiling for abuse.
   # 50/500 still timed out under 1k-VU signup scenario; raise ceiling again.
-  ONBOARDING_RATE_LIMIT_RPS: "200"
-  ONBOARDING_RATE_LIMIT_BURST: "2000"
+  # 5k-VU full mix runs ~500 signup VUs; 200 RPS throttled a third of them.
+  ONBOARDING_RATE_LIMIT_RPS: "2000"
+  ONBOARDING_RATE_LIMIT_BURST: "10000"
