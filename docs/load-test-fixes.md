@@ -360,12 +360,15 @@ Key conclusions:
 - **The 5k GPS-only run was partly client-bound**: 5,000 GPS VUs produced 981 publishes/s at 848ms median; the full mix with only 3,250 GPS VUs produced 1,137 publishes/s at 185ms median. More VUs made the GPS path slower, not faster — the laptop/WAN/5k-TLS concurrency was a cap. The server can do at least ~1.1k GPS/s; the 5k GPS-only test did not prove a 1k server ceiling, it proved a 5k-client/gateway ceiling plus a ~185ms app cost.
 - **Overall 5k all-round is not healthy**: reads take 43s, vehicle creates time out, signup p95 is 11.6s, and 6.5% of ingest is 5xx.
 
+**Measurement caveat:** all client-observed numbers above come from one laptop on one home WAN in Lagos. It is a genuinely remote path — users are not near the server — but one laptop cannot drive 5k VUs cleanly or represent a global user base. The server-side Kong upstream numbers remain the comparable capacity metric; a real end-to-end user SLO needs distributed generators on representative user networks, not a co-located one.
+
 Next fixes, in order of impact:
 
 1. Paginate `/fleet/vehicles` (and make the read scenario request a bounded page). A 5k-row response is not a realistic “read” and dominates the full mix.
 2. Profile fleet vehicle create (19.6s upstream at 500 journey VUs) — quota checks, DB writes, and identity events.
 3. Profile the auth onboarding tail (p95 11.6s at 500 signup VUs).
-4. Run the 5k mix from a cloud load generator in the same region (af-south-1) to remove the laptop/WAN cap, and then re-measure the true server ceiling.
+4. Do **not** use a co-located/near-server generator as a proxy for user latency. Users are remote. The laptop test is already a remote path, but one home WAN cannot drive 5k VUs cleanly; that client cap is a **test-setup limitation**, not a reason to move the generator next to the server. To measure 5k-user experience, use distributed generators on representative user networks/regions (multiple ISPs/locations). A near-server run can only isolate raw server capacity, must be labelled as such, and must never be used for the end-to-end SLO.
+5. Treat the 43s `/fleet/vehicles` result as a real remote-user problem: the list returns 4,993 rows in one response. Paginate it, add a bounded default page, and compress the response before re-running the read mix. That payload is what made each remote read VU take 43s, not the fleet service compute (3ms upstream).
 
 ## Repro after deploy
 
