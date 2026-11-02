@@ -16,6 +16,7 @@ spec:
       labels:
         app: redis
     spec:
+      priorityClassName: system-cluster-critical
       securityContext:
         runAsNonRoot: true
         runAsUser: 999

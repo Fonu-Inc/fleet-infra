@@ -15,6 +15,7 @@ spec:
       labels:
         app: kong
     spec:
+      priorityClassName: system-cluster-critical
       securityContext:
         seccompProfile:
           type: RuntimeDefault

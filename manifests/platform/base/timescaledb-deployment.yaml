@@ -16,6 +16,7 @@ spec:
       labels:
         app: timescaledb
     spec:
+      priorityClassName: system-cluster-critical
       containers:
         - name: timescaledb
           # Timescale-enabled Postgres 16 — backs the device telemetry time-series

@@ -15,6 +15,7 @@ spec:
       labels:
         app: nats
     spec:
+      priorityClassName: system-cluster-critical
       securityContext:
         seccompProfile:
           type: RuntimeDefault
