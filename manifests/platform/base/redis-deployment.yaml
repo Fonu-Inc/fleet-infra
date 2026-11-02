@@ -36,8 +36,16 @@ spec:
             - containerPort: 6379
           args:
             - redis-server
+            # Live map/cache only under the 1k flood: AOF rewrites and the
+            # per-minute RDB fork compete with NATS/Timescale for disk and show
+            # up as 500ms+ app-side spikes. The pod is system-cluster-critical,
+            # so a restart schedules even when tracking is at its HPA ceiling.
+            # Re-enable persistence after the spike if Redis must survive a
+            # restart; the harness reseeds IMEIs/locations.
             - --appendonly
-            - "yes"
+            - "no"
+            - --save
+            - ""
             - --requirepass
             - $(REDIS_PASSWORD)
           env:
