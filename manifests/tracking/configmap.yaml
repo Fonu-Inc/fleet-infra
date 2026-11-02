@@ -25,3 +25,8 @@ data:
   # Default 250 forces a Redis GET on every fix for haversine; under 1k VU that
   # RTT dominated Kong-upstream. Re-enable after ingest p98 holds.
   TELEMETRY_MAX_SPEED_KPH: "0"
+  # Ingest still paid a NATS Flush/PubAck round trip after PublishAsync. Under
+  # 1k VU that wait (up to 100ms) is the p98 tail; none returns once the event
+  # is queued. Revert to flush after the spike (503 still fires when the NATS
+  # client is disconnected or the async publish window is full).
+  TRACKING_INGEST_PUBLISH_WAIT: "none"
