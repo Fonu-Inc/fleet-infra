@@ -243,6 +243,24 @@ What failed under k6, what we changed, and why. Covers rate limits, capacity, Re
 
 The 10.1% skip is a harness artifact: 1,000 VUs share only the 80 preset IMEIs (12.5 writers per device), so cross-VU timestamps still collide at the server. A representative run needs one device per VU (tenant token + `SEED_DEVICES=1000`).
 
+## 25. Post-fix runs, remaining ceiling, and the Redis rollout outage
+
+After §24 (pool 6, max_connections 200, rate-limited logs, access logs off) and the Kong headroom change (3 replicas, 2 CPU each, access log off):
+
+| Run | Throughput | Result | Upstream | Notes |
+|---|---|---|---|---|
+| 50 VU / 20s, HPA 6 | 250 RPS | 100% accepted, 0 errors | p95 83ms, p98 fail | healthy but 6 pods is too few for 100ms |
+| 500 VU / 30s | 1,243 RPS | 100% accepted, 0 errors, 5.2% skip | p95 300ms, p98 fail | app-side p50 37ms, p95 216ms, p98 301ms |
+| 1,000 VU / 2m | 865–1,022 RPS | 100% accepted, 0 errors | med 137ms, p95 876ms, p98 fail | 113k writes, 99,930 published |
+
+**The remaining latency is inside the app/dependencies, not Kong.** With 1% sampled access logs, the 500 VU run measured app-side p50 37ms / p95 216ms / p98 301ms while Kong upstream p95 was 300ms — they match. A `/tracking/ready` probe (NATS flush + Redis ping) took **23–431ms upstream** during the same run, so Redis/NATS are queueing under load.
+
+**Capacity finding.** This is a single-node kubeadm cluster. The tracking HPA floor of 12 × 500m CPU requests (plus Kong/NATS/Redis/Timescale) consumed the node’s request budget. When the Redis pod was deliberately rolled to test disk persistence, the replacement could not schedule and the API returned 502 (`/tracking/health`, `/tracking/ready`). Lowering the HPA to 6/12 freed enough CPU for Redis to come back. The service is up, but 6 pods raises the 50 VU p95 from 49ms to 83ms and the 1k p98 is still far from 100ms.
+
+**Conclusion so far:** reliability, failure rate, and throughput are fixed. The p98 target is now limited by single-node CPU/dependency queueing. The next lever is hardware (more cores / a second node) or a lighter ingest path (see §26 if we get the node numbers).
+
+**Operational note:** rolling Redis with `strategy: Recreate` while the node is at its request ceiling is an outage risk. Add a PriorityClass for Redis/NATS/Timescale/Kong or keep the HPA floor below the node’s request budget before the next Redis restart.
+
 ## Repro after deploy
 
 ```bash
@@ -254,6 +272,10 @@ k6 run k6/signup_vehicle_gps.js
 # Full journey once a fresh tenant ACCESS_TOKEN exists
 GPS_API_KEY=… ACCESS_TOKEN=… VUS=1000 DURATION=5m k6 run k6/signup_vehicle_gps.js
 ```
+
+With only the 80 preset IMEIs, 1k VUs share devices and the skip rate is a
+harness artifact; raise `SKIP_GATE_PCT=20` for a diagnostic run, or seed one
+device per VU with a tenant token (`SEED_DEVICES=1000`) for the real gate.
 
 Pass criteria: `tm_upstream_ms{endpoint:ingest} p(98) < 100`, `tm_ingest_skipped < 10%`, `tm_ingest_accepted > 90%`, `tm_integrity_ok > 95%` in full mode, and writes > reads in the summary.
 
