@@ -59,7 +59,7 @@ spec:
           resources:
             # Ingest still Redis-bound after pool fix; raise CPU so AOF+pipeline keep up.
             requests:
-              cpu: "2"
+              cpu: "1"
               memory: 1Gi
             limits:
               cpu: "4"

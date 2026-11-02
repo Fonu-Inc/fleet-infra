@@ -63,7 +63,7 @@ spec:
             # starves Redis/NATS (readiness pings 100-300ms at 1k). One CPU per
             # pod is still 48 RPS/pod of headroom and leaves cores for deps.
             requests:
-              cpu: 250m
+              cpu: 500m
               memory: 512Mi
             limits:
               cpu: "1"
