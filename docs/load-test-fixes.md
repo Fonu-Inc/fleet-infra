@@ -219,5 +219,19 @@ What failed under k6, what we changed, and why. Covers rate limits, capacity, Re
 | **Fixed** | `TRACKING_INGEST_PUBLISH_WAIT=ack\|flush\|none` on the event bus. Gitops sets `none` for the spike: `PublishAsync` still queues the durable JetStream event, and a disconnected client or full async window still returns 503; the handler no longer waits for the broker. Default stays `flush` for every other service. k6 now uses one wall-clock base for all VUs plus a fixed per-device offset, so shared-IMEI writes stay ordered. Added `tm_ingest_skipped` / `tm_ingest_published`, a `skipped < 10%` gate, a GPS_ONLY preset-IMEI path that survives token expiry, and a preflight that names a host firewall ban instead of dumping thousands of resets. |
 | **Why** | The live path source of truth is Redis; JetStream exists for durable fan-out (fleet geofences/positions), not to make the vendor wait for disk. Skipped fixes are not a valid p98 sample: they return before the work the gate is meant to measure. |
 
-**Run status:** code + gitops pushed; deploy and re-run pending. The load generator's public IPv4 was refused by the dev host after the 17:02 flood (all ports, while the same host answered external probes), which is why the last 1k run died at 10s with connection resets. Unblock that IP before the next run; the harness preflight now says so explicitly.
+**Run status:** code + gitops pushed; deploy and re-run pending. The last 1k sample was interrupted at 10s (8,404 writes, 98% accepted, 170 resets), and immediately afterwards the dev host refused **all** ports from the load generator's public IPv4 while the same host answered external probes. Unblock that IP before the next run; the harness preflight now says so explicitly.
+
+## Repro after deploy
+
+```bash
+# 1k GPS-only, no tenant token (80 registered IMEIs captured from the last run)
+GPS_API_KEY=$(doppler secrets get GPS_API_KEY -p truckmoov -c stg_tracking --plain) \
+GPS_ONLY=1 PRESET_IMEIS_FILE=k6/preset-imeis.txt VUS=1000 DURATION=5m \
+k6 run k6/signup_vehicle_gps.js
+
+# Full journey once a fresh tenant ACCESS_TOKEN exists
+GPS_API_KEY=… ACCESS_TOKEN=… VUS=1000 DURATION=5m k6 run k6/signup_vehicle_gps.js
+```
+
+Pass criteria: `tm_upstream_ms{endpoint:ingest} p(98) < 100`, `tm_ingest_skipped < 10%`, `tm_ingest_accepted > 90%`, `tm_integrity_ok > 95%` in full mode, and writes > reads in the summary.
 
