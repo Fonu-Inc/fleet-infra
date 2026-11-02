@@ -59,10 +59,12 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 3
           resources:
-            # Post-fix still ~460ms ingest med at 1k VU on 250m/1CPU — raise floor.
+            # 16 pods x 2 CPU limit = 32 cores on a 20-core node; tracking then
+            # starves Redis/NATS (readiness pings 100-300ms at 1k). One CPU per
+            # pod is still 48 RPS/pod of headroom and leaves cores for deps.
             requests:
               cpu: 500m
               memory: 512Mi
             limits:
-              cpu: "2"
+              cpu: "1"
               memory: 1Gi
