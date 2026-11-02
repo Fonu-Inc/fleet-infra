@@ -17,7 +17,7 @@ spec:
   template:
     metadata:
       annotations:
-        truckmoov.io/restarted: "2026-11-02T19:30Z"
+        truckmoov.io/restarted: "2026-11-02T21:12Z"
       labels:
         app.kubernetes.io/name: tracking-service
         app.kubernetes.io/component: backend
