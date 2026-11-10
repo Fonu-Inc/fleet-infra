@@ -6,7 +6,7 @@ metadata:
     secrets.doppler.com/reload: "true"
     reloader.stakater.com/auto: "true"
 spec:
-  replicas: 3
+  replicas: 2
   selector:
     matchLabels:
       app: kong
@@ -15,7 +15,6 @@ spec:
       labels:
         app: kong
     spec:
-      priorityClassName: system-cluster-critical
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -116,22 +115,17 @@ spec:
               value: >-
                 noquery '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent "$http_referer" "$http_user_agent" kong_request_id: "$kong_request_id"'
             - name: KONG_PROXY_ACCESS_LOG
-              # Every ingest wrote one Kong access line (~865/s at 1k VU) on a
-              # 1-CPU pod; that is pure CPU/IO and it floods Loki. Off for the
-              # flood profile; error logs stay on. Re-enable for debugging.
-              value: "off"
+              value: /dev/stdout noquery
           # No secrets: the gateway is the one pod facing the internet, and
           # its config is a rendered file, so it has nothing to read them for.
           # Starting defaults matching the other lightweight services in this
           # fleet — tune with real traffic data, not profiled against load.
           resources:
             requests:
-              # 1k VU holds ~1000 TLS connections and ~865 RPS across the
-              # replicas; 250m/1CPU per pod was the other queue in the path.
-              cpu: 500m
-              memory: 1Gi
+              cpu: 100m
+              memory: 512Mi
             limits:
-              cpu: "2"
+              cpu: 500m
               memory: 2Gi
           volumeMounts:
             - name: kong-config

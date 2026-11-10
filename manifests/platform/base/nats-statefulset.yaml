@@ -15,7 +15,6 @@ spec:
       labels:
         app: nats
     spec:
-      priorityClassName: system-cluster-critical
       securityContext:
         seccompProfile:
           type: RuntimeDefault
@@ -81,14 +80,11 @@ spec:
             - name: GOMEMLIMIT
               value: 900MiB
           resources:
-            # JetStream file ack under ~1k GPS RPS; 2 CPU still showed 38ms
-            # idle Ping spikes during recovery. 20-core node has headroom.
             requests:
-              cpu: "1"
-              memory: 1Gi
+              cpu: 100m
+              memory: 256Mi
             limits:
-              cpu: "4"
-              memory: 2Gi
+              memory: 1Gi
           ports:
             - containerPort: 4222
             - containerPort: 8222

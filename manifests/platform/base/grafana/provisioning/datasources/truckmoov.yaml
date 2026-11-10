@@ -12,8 +12,8 @@ datasources:
     editable: false
     jsonData:
       connMaxLifetime: 14400
-      maxIdleConns: 5
-      maxOpenConns: 10
+      maxIdleConns: 25
+      maxOpenConns: 25
       postgresVersion: 1600
       sslmode: ${TRUCKMOOV_GRAFANA_DS_SSLMODE}
       timescaledb: ${TRUCKMOOV_GRAFANA_DS_TIMESCALEDB}
