@@ -45,7 +45,7 @@ kind: NetworkPolicy
 metadata:
   name: auth-service-ingress
 spec:
-  # fleet reads entitlements, storage and the device catalog; dispatch reads entitlements; notification reads alert settings and charges usage; every service checks users' current access.
+  # fleet reads entitlements, storage and the device catalog; dispatch reads entitlements; notification reads alert settings and charges usage; every service, realtime included, checks users' current access.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: auth-service
@@ -68,6 +68,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: tracking-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: realtime-service
       ports:
         - protocol: TCP
           port: 3001
@@ -77,7 +80,7 @@ kind: NetworkPolicy
 metadata:
   name: fleet-service-ingress
 spec:
-  # auth reads fleet facts for the admin portal; dispatch reads tenant counts; notification hands WhatsApp waybills to fleet; tracking reads device identities and suspended devices.
+  # auth reads fleet facts for the admin portal; dispatch reads tenant counts; notification hands WhatsApp waybills to fleet; tracking reads device identities and suspended devices; realtime reads an owner operator's live scope.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: fleet-service
@@ -100,6 +103,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: tracking-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: realtime-service
       ports:
         - protocol: TCP
           port: 3002
