@@ -1,0 +1,169 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: maps-deployment
+  labels:
+    app: maps
+spec:
+  replicas: 1
+  # The PVC is ReadWriteOnce on the single node, so the new pod can mount it beside the old
+  # one: the old pod keeps serving while the new one fetches fresh tiles.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: maps
+  template:
+    metadata:
+      labels:
+        app: maps
+    spec:
+      initContainers:
+        # Fetches tiles only on first start or on a rollout restart (maps-refresh CronJob), so a
+        # reschedule never starts an unplanned download. A failed refresh keeps the current tiles.
+        - name: tiles-init
+          image: curlimages/curl:8.7.1@sha256:25d29daeb9b14b89e2fa8cc17c70e4b188bca1466086907c2d9a4b56b59d8e21
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsUser: 0
+          env:
+            - name: REFRESH_REQUESTED_AT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.annotations['kubectl.kubernetes.io/restartedAt']
+            - name: PMTILES_VERSION
+              value: "1.31.2"
+            - name: PMTILES_SHA256_x86_64
+              value: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
+            - name: PMTILES_SHA256_arm64
+              value: f8bd47e7ea866863489cad588fbaf2f31f42e5821f7a03f009b3769f05801cb1
+            - name: ASSETS_COMMIT
+              value: 028c18f713baecad011301ff7a69acc39bcc2ae7
+            - name: ASSETS_SHA256
+              value: 57e40e8c512bd8042d0a3a251f19d0d1c8523ad963c666c3c6643bada4dc92d0
+            # Nigeria, minLon,minLat,maxLon,maxLat.
+            - name: BBOX
+              value: "2.6,4.2,14.7,13.9"
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              cd /data
+              mkdir -p bin data
+
+              arch=$(uname -m); [ "$arch" = aarch64 ] && arch=arm64
+              if [ ! -x "bin/pmtiles-$PMTILES_VERSION" ]; then
+                eval sum=\$PMTILES_SHA256_$arch
+                curl -fsSL --max-time 600 -o /tmp/pmtiles.tgz \
+                  "https://github.com/protomaps/go-pmtiles/releases/download/v$PMTILES_VERSION/go-pmtiles_${PMTILES_VERSION}_Linux_$arch.tar.gz"
+                echo "$sum  /tmp/pmtiles.tgz" | sha256sum -c -
+                tar -xzf /tmp/pmtiles.tgz -C /tmp pmtiles
+                mv /tmp/pmtiles "bin/pmtiles-$PMTILES_VERSION"
+              fi
+
+              if [ ! -f ".assets-$ASSETS_COMMIT" ]; then
+                curl -fsSL --max-time 600 -o /tmp/assets.tgz \
+                  "https://codeload.github.com/protomaps/basemaps-assets/tar.gz/$ASSETS_COMMIT"
+                echo "$ASSETS_SHA256  /tmp/assets.tgz" | sha256sum -c -
+                tar -xzf /tmp/assets.tgz -C /tmp
+                src="/tmp/basemaps-assets-$ASSETS_COMMIT"
+                rm -rf fonts sprites && mkdir -p fonts sprites
+                for f in "Noto Sans Regular" "Noto Sans Medium" "Noto Sans Italic"; do cp -R "$src/fonts/$f" fonts/; done
+                cp "$src"/sprites/v4/dark* "$src"/sprites/v4/light* sprites/
+                rm -f .assets-* && touch ".assets-$ASSETS_COMMIT"
+              fi
+
+              tiles=data/nigeria.pmtiles
+              if [ -f "$tiles" ] && { [ -z "$REFRESH_REQUESTED_AT" ] || [ "$REFRESH_REQUESTED_AT" = "$(cat .tiles-refresh 2>/dev/null)" ]; }; then
+                echo "No refresh requested, keeping the current tiles"
+                exit 0
+              fi
+              # The styles are written for v4 tiles; a newer major needs new styles first.
+              build=$(curl -fsSL --max-time 60 https://build-metadata.protomaps.dev/builds.json \
+                | grep -o '{[^}]*}' | grep '"version":"4\.' | tail -1 | grep -o '"key":"[^"]*"' | cut -d'"' -f4) || build=""
+              rm -f "$tiles.new"
+              if [ -n "$build" ] && "bin/pmtiles-$PMTILES_VERSION" extract "https://build.protomaps.com/$build" "$tiles.new" --bbox="$BBOX" && [ -s "$tiles.new" ]; then
+                mv "$tiles.new" "$tiles"
+                echo "${REFRESH_REQUESTED_AT:-initial}" > .tiles-refresh
+                echo "Tiles updated from $build"
+              elif [ -f "$tiles" ]; then
+                rm -f "$tiles.new"
+                echo "Refresh failed, keeping the current tiles"
+              else
+                echo "No tiles yet and the download failed"
+                exit 1
+              fi
+          volumeMounts:
+            - name: maps-data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              memory: 512Mi
+      containers:
+        - name: tileserver
+          image: maptiler/tileserver-gl:v5.7.0@sha256:24d0364e1d40da0ae3fb3269f617c26e36a883ad4b7454e5c4064a8795bfc807
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config
+            - /config/config.json
+            - --port
+            - "8080"
+            - --public_url
+            - https://dev-api.truckmoov.com/maps/
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          volumeMounts:
+            - name: maps-data
+              mountPath: /data
+              readOnly: true
+            - name: maps-config
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+      volumes:
+        - name: maps-data
+          persistentVolumeClaim:
+            claimName: maps-data
+        - name: maps-config
+          configMap:
+            name: maps-config
