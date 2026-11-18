@@ -131,7 +131,7 @@
       {{ platform_render.stdout | regex_replace('\n +secrets\.doppler\.com/reload: "true"', '') | from_yaml_all | select | list }}
     chosen: >-
       {{ rendered if (platform | default('core')) == 'full'
-         else rendered | rejectattr('metadata.name', 'match', '^(grafana|loki|promtail|traccar|valhalla|api-docs-portal)') | list }}
+         else rendered | rejectattr('metadata.name', 'match', '^(grafana|loki|promtail|traccar|valhalla|maps|api-docs-portal)') | list }}
     platform_objects: >-
       {{ (chosen | selectattr('kind', 'eq', 'Deployment') | map('combine', {'spec': {'replicas': 1}}, recursive=true) | list)
          + (chosen | rejectattr('kind', 'eq', 'Deployment') | list) }}

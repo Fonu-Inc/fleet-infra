@@ -1,0 +1,20 @@
+{
+  "options": {
+    "paths": {
+      "root": "/data",
+      "fonts": "fonts",
+      "sprites": "sprites",
+      "pmtiles": "data",
+      "styles": "/config"
+    },
+    "serveAllFonts": false,
+    "serveStaticMaps": false
+  },
+  "styles": {
+    "dark": { "style": "style-dark.json", "serve_data": false },
+    "light": { "style": "style-light.json", "serve_data": false }
+  },
+  "data": {
+    "protomaps": { "pmtiles": "nigeria.pmtiles" }
+  }
+}

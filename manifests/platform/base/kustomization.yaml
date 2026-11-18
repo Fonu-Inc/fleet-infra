@@ -57,6 +57,13 @@ configMapGenerator:
       disableNameSuffixHash: true
     files:
       - provision.py=traccar-access/provision.py
+  - name: maps-config
+    options:
+      disableNameSuffixHash: true
+    files:
+      - config.json=maps/config.json
+      - style-dark.json=maps/style-dark.json
+      - style-light.json=maps/style-light.json
 resources:
   - namespace.yaml
   - api-docs-portal-deployment.yaml
@@ -90,6 +97,11 @@ resources:
   - valhalla-service.yaml
   - valhalla-refresh-rbac.yaml
   - valhalla-refresh-cronjob.yaml
+  - maps-pvc.yaml
+  - maps-deployment.yaml
+  - maps-service.yaml
+  - maps-refresh-rbac.yaml
+  - maps-refresh-cronjob.yaml
   - traccar-configmap.yaml
   - traccar-pvc.yaml
   - traccar-db-init-job.yaml

@@ -53,7 +53,7 @@ When you select only some apps, include the ones they call. For example, trackin
 - **With Doppler, your local apps use the shared dev database and the real SMS, WhatsApp and email providers.** Messages you trigger are really sent, and scheduled jobs run alongside the dev server's. To stay isolated, use `.env` files pointing at your own database and test credentials.
 - The local cluster lives in Docker. Locally every app runs one replica, without autoscalers, so `apps=all` fits in 8 GB of Docker memory (tested on a Mac with 7.7 GB). Close other heavy containers if pods stay `Pending`.
 - Each local run uses Doppler service tokens named `k8s-local-<your user>-<your machine>-<config>-<date>`. `-e state=absent` finds them by that name and revokes them, even when the cluster is broken or already gone.
-- `platform=core` (the default) runs NATS, Redis, Kong and TimescaleDB. `platform=full` also runs Traccar, Valhalla (downloads map tiles, large and slow), Grafana, Loki and Promtail.
+- `platform=core` (the default) runs NATS, Redis, Kong and TimescaleDB. `platform=full` also runs Traccar, Valhalla (downloads map tiles, large and slow), the map tile server (downloads the Nigeria basemap), Grafana, Loki and Promtail.
 
 ## Secrets from .env files
 
