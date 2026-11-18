@@ -12,4 +12,8 @@ data:
   # Must stay below terminationGracePeriodSeconds, or the pod is killed while
   # clients are still being told to reconnect.
   REALTIME_DRAIN_SECONDS: "10"
+  # The mobile app's sockets carry no Origin header, so they must present a Firebase
+  # App Check token from this project and one of these apps. Public identifiers, not secrets.
+  FIREBASE_PROJECT_NUMBER: "679494175394"
+  APP_CHECK_APP_IDS: "1:679494175394:ios:2c941f89a2804e07c8e5fb,1:679494175394:android:3785b41e589f8451c8e5fb"
   SENTRY_ENVIRONMENT: production
