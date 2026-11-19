@@ -116,6 +116,11 @@ spec:
                 noquery '$remote_addr - $remote_user [$time_local] "$request_method $uri $server_protocol" $status $body_bytes_sent "$http_referer" "$http_user_agent" kong_request_id: "$kong_request_id"'
             - name: KONG_PROXY_ACCESS_LOG
               value: /dev/stdout noquery
+            # "auto" starts one worker per node core, each with its own copy of
+            # the router and config; on a large node that alone outgrew the
+            # memory limit and got the pod OOM-killed. Two match the CPU limit.
+            - name: KONG_NGINX_WORKER_PROCESSES
+              value: "2"
           # No secrets: the gateway is the one pod facing the internet, and
           # its config is a rendered file, so it has nothing to read them for.
           # Starting defaults matching the other lightweight services in this
@@ -123,10 +128,10 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 512Mi
+              memory: 1Gi
             limits:
               cpu: 500m
-              memory: 2Gi
+              memory: 3Gi
           volumeMounts:
             - name: kong-config
               mountPath: /etc/kong
