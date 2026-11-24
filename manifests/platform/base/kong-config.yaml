@@ -206,7 +206,7 @@ data:
         plugins:
           - name: rate-limiting
             config:
-              minute: 20
+              minute: 60
               policy: local
               limit_by: ip
       # Service-to-service and scrape endpoints. Callers reach them on the cluster
