@@ -68,6 +68,24 @@ spec:
           volumeMounts:
             - name: valhalla-data
               mountPath: /custom_files
+        # Valhalla caps a distance table at 400 km by default, which rejects any Lagos–Abuja
+        # trip. Its startup keeps existing values in this file, so the limit set here sticks.
+        - name: service-limits-init
+          image: ghcr.io/valhalla/valhalla-scripted:3.8.3@sha256:24ef7955899dececb94e26c6dfb89d64fabfae875f980432694b0261eb6c251b
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              cfg=/custom_files/valhalla.json
+              [ -f "$cfg" ] || valhalla_build_config > "$cfg"
+              jq '.service_limits.truck.max_matrix_distance = 2000000
+                | .service_limits.auto.max_matrix_distance = 2000000' "$cfg" > "$cfg.tmp"
+              mv "$cfg.tmp" "$cfg"
+          volumeMounts:
+            - name: valhalla-data
+              mountPath: /custom_files
       containers:
         - name: valhalla
           image: ghcr.io/valhalla/valhalla-scripted:3.8.3@sha256:24ef7955899dececb94e26c6dfb89d64fabfae875f980432694b0261eb6c251b
