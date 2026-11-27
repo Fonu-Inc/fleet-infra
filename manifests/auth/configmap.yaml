@@ -24,3 +24,4 @@ data:
   ONBOARDING_RATE_LIMIT_BURST: "10000"
   # Dev/stg only: lets platform admins publish a test first-telemetry event for an IMEI. Remove for production.
   TEST_TELEMETRY_ENABLED: "true"
+  DB_POOL_ACQUIRE_TIMEOUT_MS: "8000"

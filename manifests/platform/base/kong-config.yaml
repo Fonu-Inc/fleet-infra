@@ -21,6 +21,10 @@ data:
             strip_path: false
       - name: auth-service
         url: http://auth-service:3001
+        connect_timeout: 5000
+        read_timeout: 30000
+        write_timeout: 30000
+        retries: 0
         routes:
           - name: auth-route
             paths: ["/auth"]
@@ -45,6 +49,10 @@ data:
             strip_path: false
       - name: fleet-service
         url: http://fleet-service:3002
+        connect_timeout: 5000
+        read_timeout: 30000
+        write_timeout: 30000
+        retries: 0
         routes:
           - name: fleet-route
             paths: ["/fleet"]
@@ -199,6 +207,10 @@ data:
       # Sign-in is where passwords get guessed; the services throttle it too.
       - name: auth-login
         url: http://auth-service:3001
+        connect_timeout: 5000
+        read_timeout: 30000
+        write_timeout: 30000
+        retries: 0
         routes:
           - name: auth-login-route
             paths: ["/auth/login", "/auth/system/login"]
