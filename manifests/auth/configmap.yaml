@@ -22,3 +22,5 @@ data:
   # 5k-VU full mix runs ~500 signup VUs; 200 RPS throttled a third of them.
   ONBOARDING_RATE_LIMIT_RPS: "2000"
   ONBOARDING_RATE_LIMIT_BURST: "10000"
+  # Dev/stg only: lets platform admins publish a test first-telemetry event for an IMEI. Remove for production.
+  TEST_TELEMETRY_ENABLED: "true"

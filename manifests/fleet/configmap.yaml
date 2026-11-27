@@ -21,3 +21,5 @@ data:
   DRIVER_FATIGUE_ENABLED: "true"
   RATE_LIMIT_RPS: "2000"
   RATE_LIMIT_BURST: "4000"
+  # Dev/stg only: lets platform admins publish a test first-telemetry event for an IMEI. Remove for production.
+  TEST_TELEMETRY_ENABLED: "true"
