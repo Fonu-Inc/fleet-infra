@@ -52,7 +52,10 @@ SELECT pg_temp.tm_own(:'auth_user', t) FROM unnest(ARRAY[
 SELECT pg_temp.tm_own(:'fleet_user', c.relname)
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
-  AND (c.relname LIKE 'fleet\_%' OR c.relname = 'mikro_migrations_fleet');
+  AND (c.relname LIKE 'fleet\_%' OR c.relname IN (
+    'mikro_migrations_fleet', 'driver_groups', 'driver_group_drivers',
+    'driver_licence_reminders', 'violation_rules', 'violations', 'violation_streaks'
+  ));
 
 SELECT pg_temp.tm_own(:'dispatch_user', t) FROM unnest(ARRAY[
   'aggregator_activity', 'aggregator_relationships', 'aggregator_settlements',
