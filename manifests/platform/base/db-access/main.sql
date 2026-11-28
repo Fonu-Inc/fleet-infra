@@ -24,7 +24,8 @@ SELECT pg_temp.tm_own(:'auth_user', t) FROM unnest(ARRAY[
   'auto_block_rules', 'auto_topup_settings', 'blocked_ips',
   'bundle_allocations', 'bundle_carriers', 'bundle_catalog',
   'bundle_transactions', 'communication_rates', 'device_mapping_files',
-  'device_setup_requests', 'installation_checklist_ticks',
+  'device_setup_requests', 'device_setup_stock_reviews', 'device_stock_waitlist',
+  'installation_checklist_ticks',
   'installation_device_assignments', 'installation_evidence',
   'installation_offer_rejections', 'installation_order_number_seq',
   'installation_orders', 'installer_code_seq', 'installer_notifications',
@@ -76,11 +77,25 @@ SELECT pg_temp.tm_own(:'notification_user', t) FROM unnest(ARRAY[
 SELECT pg_temp.tm_grant('SELECT', 'fleet_devices', :'auth_user');
 SELECT pg_temp.tm_grant('SELECT', 'fleet_drivers', :'auth_user');
 SELECT pg_temp.tm_grant('SELECT', 'fleet_vehicles', :'auth_user');
+-- Stock import creates unassigned inventory; stock offers hold, release and assign the units.
+SELECT pg_temp.tm_grant(
+  'INSERT (id, imei, manufacturer, model, firmware_version, tenant_id, status, lifecycle_status), UPDATE (tenant_id, hold_cause, held_at, assigned_at, updated_at, status, lifecycle_status)',
+  'fleet_devices', :'auth_user');
 -- Admin portal reviews and advances tenant device setup requests.
 SELECT pg_temp.tm_grant('SELECT, UPDATE', 'fleet_device_setup_requests', :'auth_user');
 -- Fleet enforces plan quotas when vehicles, drivers and devices are added.
 SELECT pg_temp.tm_grant('SELECT', 'plan_entitlements', :'fleet_user');
 SELECT pg_temp.tm_grant('SELECT', 'system_subscription_plans', :'fleet_user');
 SELECT pg_temp.tm_grant('SELECT', 'system_tenant_onboardings', :'fleet_user');
+
+-- Tenant requests match a model against inventory, persist the review, and
+-- check whether an active stock offer should block a direct status transition.
+SELECT pg_temp.tm_grant(
+  'SELECT (id, manufacturer, model, device_type, supported_features, onboarding_use_cases, status)',
+  'system_device_models', :'fleet_user');
+SELECT pg_temp.tm_grant(
+  'INSERT (request_id, model_id, reviewed_mix, wait_for_remainder)',
+  'device_setup_stock_reviews', :'fleet_user');
+SELECT pg_temp.tm_grant('SELECT (id)', 'device_stock_waitlist', :'fleet_user');
 
 SELECT pg_temp.tm_report_unclaimed();
