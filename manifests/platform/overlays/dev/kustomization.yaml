@@ -8,3 +8,4 @@ resources:
 patches:
 - path: patch-labels.yaml
 - path: postgres-host-patch.yaml
+- path: traccar-gt06-hostport-only.yaml

@@ -176,6 +176,27 @@
   changed_when: "'Skipping' not in ufw_rules.stdout"
   when: "'Status: active' in ufw_status.stdout"
 
+- name: Check Portmap binary on the dev node
+  ansible.builtin.stat:
+    path: /opt/cni/bin/portmap
+  register: cilium_dev_portmap_binary
+  when: cilium_dev_portmap | default(false) | bool
+
+- name: Require the Portmap binary before enabling CNI chaining
+  ansible.builtin.assert:
+    that:
+      - cilium_dev_portmap_binary.stat.exists
+      - cilium_dev_portmap_binary.stat.executable
+    fail_msg: Install the trusted Portmap CNI binary on every dev node first.
+  when: cilium_dev_portmap | default(false) | bool
+
+- name: Install opt-in dev Portmap Helm values
+  ansible.builtin.copy:
+    src: "{{ bootstrap }}/k8s/cilium-dev-portmap-values.yaml"
+    dest: /root/cilium-dev-portmap-values.yaml
+    mode: "0600"
+  when: cilium_dev_portmap | default(false) | bool
+
 - name: Shared cluster steps
   ansible.builtin.include_tasks:
     file: cluster.yml
@@ -183,6 +204,7 @@
       become: true
   vars:
     cilium_values: /root/cilium-values.yaml
+    cilium_extra_values: "{{ '/root/cilium-dev-portmap-values.yaml' if (cilium_dev_portmap | default(false) | bool) else '' }}"
 
 - name: Add-ons with their images pinned by digest
   vars:

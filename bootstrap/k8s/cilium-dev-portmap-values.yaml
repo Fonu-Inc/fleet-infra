@@ -1,0 +1,4 @@
+# Opt in only on dev. Keep kube-proxy's current mode and let the chained CNI
+# plugin implement Pod hostPort.
+cni:
+  chainingMode: portmap

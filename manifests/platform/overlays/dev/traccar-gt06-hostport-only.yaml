@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traccar
+spec:
+  template:
+    spec:
+      containers:
+        - name: traccar
+          ports:
+            # Portmap honors every hostPort; keep only GT06 exposed on dev.
+            - name: gps-teltonika
+              containerPort: 5027
+              protocol: TCP
+              hostPort: null
+            - name: gps-osmand
+              containerPort: 5055
+              protocol: TCP
+              hostPort: null

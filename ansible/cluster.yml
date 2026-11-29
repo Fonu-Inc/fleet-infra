@@ -1,7 +1,9 @@
 - name: Cilium
   ansible.builtin.command: >-
     helm upgrade --install cilium cilium --repo https://helm.cilium.io
-    --version {{ cilium_version }} -n kube-system -f {{ cilium_values }} --wait --timeout 10m
+    --version {{ cilium_version }} -n kube-system -f {{ cilium_values }}
+    {{ ('-f ' ~ (cilium_extra_values | quote)) if (cilium_extra_values | default('') | length) else '' }}
+    --wait --timeout 10m
   changed_when: true
 
 - name: Node is Ready
