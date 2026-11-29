@@ -30,7 +30,7 @@ published to the node. The Traccar HTTP service stays internal at TCP 8082.
    delete all pods at once. Verify the replacement Traccar pod is ready and
    the node has a Portmap rule for TCP 5023. A host socket in `ss` is not
    expected: Portmap forwards via DNAT.
-5. Add or confirm **only** the approved dev TCP 5023 access in the provider
+5. Add or confirm **only** the approved dev TCP 5023 access (currently ANY source; see Known exposure below) in the provider
    firewall and the node's forwarded-traffic policy. Portmap DNATs traffic
    before filtering, so check the forwarded path to the pod; an INPUT-only UFW
    rule is not sufficient. Check rule ordering so Portmap cannot circumvent the
@@ -43,6 +43,27 @@ published to the node. The Traccar HTTP service stays internal at TCP 8082.
 For a fresh dev bootstrap only, use `-e cilium_dev_portmap=true` with the
 existing server playbook after placing the binary on each node. The default
 bootstrap, local clusters and non-dev overlays remain unchanged.
+
+## Known exposure (TODO: lock down before leaving dev)
+
+TCP 5023 is currently allowed from **any source** on the dev node (a ufw
+`route allow` for 5023/tcp, see `ansible/server.yml`). This is a deliberate dev
+trade-off: the tracker fleet is growing and the SIM egress ranges are not
+fixed, so a CIDR allowlist is not practical yet. Consequences: the port is
+reachable by internet scanners, and GT06 has no authentication beyond the
+device IMEI, so unknown devices can attempt to register.
+
+Lock it down before this pattern is used outside dev. Options, in order of
+preference:
+
+1. Put the node on Tailscale and restrict 5023 to the tailnet (replace the
+   `route allow ... from any` rule with `from <tailscale CIDR>` / the
+   `tailscale0` interface), if trackers can reach the node that way.
+2. Allow only the SIM/APN egress CIDRs of the trackers' carrier.
+3. Keep it open, but disable Traccar's automatic device registration so only
+   pre-registered IMEIs are accepted, and rate-limit the port.
+
+To remove the exposure now: `ufw route delete allow proto tcp from any to any port 5023`.
 
 ## Rollback
 

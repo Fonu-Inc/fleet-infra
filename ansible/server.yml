@@ -197,6 +197,23 @@
     mode: "0600"
   when: cilium_dev_portmap | default(false) | bool
 
+# DEV ONLY / TEMPORARY. TODO(lock-down): TCP 5023 (GT06 trackers) is open to ANY
+# source on purpose while the dev tracker fleet is still growing and the SIM
+# egress ranges are unknown. Before this leaves dev, restrict it (Tailscale, or
+# `from <cidr>` rules). See "Known exposure" in docs/dev-traccar-gt06.md.
+# Portmap DNATs before filtering, so this is a *route* (forward) rule; an INPUT
+# rule would only open the node's own 5023, where nothing listens.
+# 5027 and 5055 are deliberately NOT opened.
+- name: Open GT06 tracker port 5023 on the dev node (ANY source, TODO lock down)
+  ansible.builtin.command: "ufw {{ item }}"
+  loop:
+    - "route allow proto tcp from any to any port 5023 comment 'dev GT06 trackers: ANY source, TODO lock down'"
+  register: ufw_gt06_rules
+  changed_when: "'Skipping' not in ufw_gt06_rules.stdout"
+  when:
+    - cilium_dev_portmap | default(false) | bool
+    - "'Status: active' in ufw_status.stdout"
+
 - name: Shared cluster steps
   ansible.builtin.include_tasks:
     file: cluster.yml
