@@ -12,6 +12,8 @@ spec:
       app: nats
   template:
     metadata:
+      annotations:
+        truckmoov.com/nats-config-revision: device-heartbeat-v1
       labels:
         app: nats
     spec:
