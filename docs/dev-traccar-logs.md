@@ -9,10 +9,17 @@ change in log level, or new public endpoint is needed.
 ## View the stream
 
 Open [Traccar Device Logs](https://dev-api.truckmoov.com/grafana/d/truckmoov-traccar-device-logs/traccar-device-logs)
-under **Dashboards → Truckmoov**. The dashboard opens on the last hour and
-refreshes every 30 seconds. Use the dropdown for GT06 or warnings and errors,
-or enter a plain IMEI, connection ID, or text in **Search logs**. Not every
-packet includes an IMEI.
+under **Dashboards → Truckmoov**. It opens on the last 6 hours and refreshes
+every 30 seconds:
+
+- **Position reports** and **Unknown devices** count the selected range. Unknown
+  devices above 0 means a tracker is talking but its IMEI is not registered.
+- **Device activity** shows only tracker traffic (connections, packets,
+  positions); server startup output is left out.
+- **Problems** shows warnings, errors and unknown devices.
+
+Enter an IMEI to narrow every panel. Lines that carry only a connection ID
+have no IMEI, so they are hidden while an IMEI is set.
 
 The existing `container="traccar"` stream remains available for startup
 output. Access needs a signed-in Grafana account. Logs can contain IMEIs,

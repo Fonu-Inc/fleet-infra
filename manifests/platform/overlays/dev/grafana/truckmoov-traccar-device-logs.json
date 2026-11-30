@@ -1,22 +1,124 @@
 {
   "editable": false,
-  "description": "Dev Traccar device connections, reports and errors, separate from server startup logs.",
+  "description": "Dev tracker traffic reaching Traccar. Server startup output is left out.",
   "links": [],
   "panels": [
     {
       "id": 1,
-      "title": "Traccar device logs",
-      "type": "logs",
+      "type": "stat",
+      "title": "Position reports",
+      "description": "Decoded positions in the selected time range.",
       "datasource": {
         "type": "loki",
         "uid": "truckmoov-loki"
       },
-      "description": "Use the Log filter to focus on GT06 or errors. Search accepts a plain IMEI, connection ID, or log text. Some packets show only a connection ID.",
       "gridPos": {
-        "h": 25,
-        "w": 24,
+        "h": 4,
+        "w": 12,
         "x": 0,
         "y": 0
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "truckmoov-loki"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "instant",
+          "expr": "sum(count_over_time({namespace=\"truckmoov\", container=\"traccar-device-logs\"} |~ `\\[[TU][0-9a-f]{4,}` |= `id: ` |= `$imei` [$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Unknown devices",
+      "description": "Reports from trackers that are not registered in Traccar. Above 0 means a tracker is talking but its IMEI is not set up.",
+      "datasource": {
+        "type": "loki",
+        "uid": "truckmoov-loki"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "truckmoov-loki"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "instant",
+          "expr": "sum(count_over_time({namespace=\"truckmoov\", container=\"traccar-device-logs\"} |~ `(?i)unknown device` |= `$imei` [$__range]))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "Device activity",
+      "description": "Connections, packets and positions, newest first. With an IMEI set, lines that carry only a connection ID are hidden.",
+      "datasource": {
+        "type": "loki",
+        "uid": "truckmoov-loki"
+      },
+      "gridPos": {
+        "h": 17,
+        "w": 24,
+        "x": 0,
+        "y": 4
       },
       "options": {
         "dedupStrategy": "none",
@@ -32,11 +134,48 @@
             "type": "loki",
             "uid": "truckmoov-loki"
           },
-          "editorMode": "code",
-          "expr": "{namespace=\"truckmoov\", container=\"traccar-device-logs\"} |~ `${log_filter:raw}` |= `${search:raw}`",
-          "queryType": "range",
           "refId": "A",
-          "maxLines": 500
+          "editorMode": "code",
+          "queryType": "range",
+          "maxLines": 500,
+          "expr": "{namespace=\"truckmoov\", container=\"traccar-device-logs\"} |~ `\\[[TU][0-9a-f]{4,}` |= `$imei`"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "logs",
+      "title": "Problems",
+      "description": "Warnings, errors and unknown devices.",
+      "datasource": {
+        "type": "loki",
+        "uid": "truckmoov-loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "truckmoov-loki"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "queryType": "range",
+          "maxLines": 500,
+          "expr": "{namespace=\"truckmoov\", container=\"traccar-device-logs\"} |~ `(?i)warn|error|severe|exception|unknown device` |= `$imei`"
         }
       ]
     }
@@ -52,59 +191,31 @@
   "templating": {
     "list": [
       {
-        "current": {
-          "selected": true,
-          "text": "All logs",
-          "value": ".*"
-        },
-        "label": "Log filter",
-        "name": "log_filter",
-        "options": [
-          {
-            "selected": true,
-            "text": "All logs",
-            "value": ".*"
-          },
-          {
-            "selected": false,
-            "text": "GT06",
-            "value": "(?i)gt06"
-          },
-          {
-            "selected": false,
-            "text": "Warnings and errors",
-            "value": "(?i)warn(?:ing)?|error|severe|exception"
-          }
-        ],
-        "query": "All logs : .*, GT06 : (?i)gt06, Warnings and errors : (?i)warn(?:ing)?|error|severe|exception",
-        "type": "custom"
-      },
-      {
+        "type": "textbox",
+        "name": "imei",
+        "label": "IMEI",
+        "query": "",
         "current": {
           "selected": true,
           "text": "",
           "value": ""
         },
-        "label": "Search logs",
-        "name": "search",
         "options": [
           {
             "selected": true,
             "text": "",
             "value": ""
           }
-        ],
-        "query": "",
-        "type": "textbox"
+        ]
       }
     ]
   },
   "time": {
-    "from": "now-1h",
+    "from": "now-6h",
     "to": "now"
   },
   "timezone": "browser",
   "title": "Traccar Device Logs",
   "uid": "truckmoov-traccar-device-logs",
-  "version": 1
+  "version": 2
 }
