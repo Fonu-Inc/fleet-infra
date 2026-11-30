@@ -15,3 +15,9 @@ patches:
     version: v1
     kind: Deployment
     name: traccar
+- path: grafana-traccar-dashboard-mount.yaml
+configMapGenerator:
+- name: grafana-traccar-dashboard
+  namespace: truckmoov
+  files:
+  - truckmoov-traccar-device-logs.json=grafana/truckmoov-traccar-device-logs.json
