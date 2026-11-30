@@ -1,0 +1,35 @@
+# Traccar writes its application log to a file, outside the pod stdout stream.
+# Reuse the existing read-only log volume and the existing Promtail -> Loki path.
+- op: add
+  path: /spec/template/spec/containers/-
+  value:
+    name: traccar-device-logs
+    image: busybox:1.36.1@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        log=/opt/traccar/logs/tracker-server.log
+        until [ -r "$log" ]; do sleep 1; done
+        exec tail -n +1 -F "$log"
+    resources:
+      requests:
+        cpu: 10m
+        memory: 8Mi
+      limits:
+        cpu: 50m
+        memory: 32Mi
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      capabilities:
+        drop: ["ALL"]
+      seccompProfile:
+        type: RuntimeDefault
+    volumeMounts:
+      - name: traccar-logs
+        mountPath: /opt/traccar/logs
+        readOnly: true
