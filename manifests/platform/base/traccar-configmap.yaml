@@ -13,6 +13,7 @@ data:
       <entry key='database.url'>jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${TRACCAR_DB_NAME}</entry>
       <entry key='database.user'>${POSTGRES_USER}</entry>
       <entry key='database.password'>${POSTGRES_PASSWORD}</entry>
+      <entry key='database.maxPoolSize'>10</entry>
 
       <!-- Every position goes on to tracking as it arrives. Traccar retries a
            failed delivery, and keeps the position in its own database either way. -->

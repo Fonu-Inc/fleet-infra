@@ -109,12 +109,14 @@ spec:
               port: 8082
             initialDelaySeconds: 30
             periodSeconds: 10
+            timeoutSeconds: 5
+          # TCP only: /api/server reads the database, so a database outage must not get Traccar killed.
           livenessProbe:
-            httpGet:
-              path: /api/server
+            tcpSocket:
               port: 8082
             initialDelaySeconds: 180
             periodSeconds: 30
+            timeoutSeconds: 5
       volumes:
         - name: config-tmpl
           configMap:
