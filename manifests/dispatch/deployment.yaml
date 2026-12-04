@@ -33,6 +33,14 @@ spec:
             - secretRef:
                 name: truckmoov-dispatch-secrets
                 optional: true
+          # Covers the 5m migration lock wait before the HTTP server starts.
+          startupProbe:
+            httpGet:
+              path: /dispatch/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 48
           readinessProbe:
             httpGet:
               path: /dispatch/ready

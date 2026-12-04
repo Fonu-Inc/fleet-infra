@@ -38,6 +38,14 @@ spec:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
                   key: REDIS_PASSWORD
+          # Covers the 5m migration lock wait before the HTTP server starts.
+          startupProbe:
+            httpGet:
+              path: /notify/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 48
           readinessProbe:
             httpGet:
               path: /notify/ready

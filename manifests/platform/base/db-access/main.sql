@@ -60,12 +60,16 @@ WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
 
 SELECT pg_temp.tm_own(:'dispatch_user', t) FROM unnest(ARRAY[
   'aggregator_activity', 'aggregator_relationships', 'aggregator_settlements',
-  'dispatch_jobs', 'job_offers', 'operator_ratings'
+  'dispatch_job_attachments', 'dispatch_jobs', 'job_offers', 'operator_ratings',
+  'schema_migrations_dispatch'
 ]) AS t;
 
 SELECT pg_temp.tm_own(:'notification_user', t) FROM unnest(ARRAY[
-  'campaign_recipients', 'campaigns', 'campaign_suppressions',
-  'notification_delivery_log', 'whatsapp_accounts',
+  'campaign_recipients', 'campaigns', 'campaign_suppressions', 'dead_letters',
+  'job_instruction_outcomes', 'notification_delivery_log',
+  'notification_preferences', 'platform_canned_replies', 'platform_ivr_prompts',
+  'platform_sms_templates', 'platform_voice_calls', 'push_devices',
+  'schema_migrations_notification', 'whatsapp_accounts',
   'whatsapp_conversation_messages', 'whatsapp_conversations'
 ]) AS t;
 

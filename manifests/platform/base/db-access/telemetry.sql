@@ -5,5 +5,7 @@ SELECT pg_temp.tm_apply(format('GRANT CONNECT, TEMPORARY ON DATABASE %I TO %I', 
 SELECT pg_temp.tm_apply(format('GRANT USAGE, CREATE ON SCHEMA public TO %I', :'tracking_user'));
 -- The hypertable's chunks follow their parent's owner.
 SELECT pg_temp.tm_own(:'tracking_user', 'telemetry_samples');
+SELECT pg_temp.tm_own(:'tracking_user', 'tracking_quarantine');
+SELECT pg_temp.tm_own(:'tracking_user', 'schema_migrations_tracking');
 
 SELECT pg_temp.tm_report_unclaimed();
