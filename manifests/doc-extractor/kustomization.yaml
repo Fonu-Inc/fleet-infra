@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: truckmoov
+resources:
+- configmap.yaml
+- service.yaml
+- deployment.yaml
+- serviceaccount.yaml
+- pdb.yaml
+- networkpolicy.yaml
+# components/pod-security is deliberately not included. Its JSON6902 `add`
+# on containers/0/securityContext replaces the object, which would drop
+# readOnlyRootFilesystem and the pinned uid/gid this image needs. The same
+# baseline fields, plus those, are set explicitly in deployment.yaml.
+images:
+# The publish job in truckmoov-services-py/.github/workflows/doc-extractor-ci.yml
+# builds ghcr.io/fonu-inc/truckmoov-doc-extractor:sha-<git sha> and its
+# update-gitops job runs `kustomize edit set image` on this file, which
+# rewrites newTag below.
+- name: ghcr.io/fonu-inc/truckmoov-doc-extractor
+  # PLACEHOLDER: replace with the first published sha-<40 hex> tag (or let the
+  # CI update-gitops job do it on the first merge). Until then the image does
+  # not exist and pods stay in ImagePullBackOff.
+  newTag: sha-0000000000000000000000000000000000000000
+commonLabels:
+  app.kubernetes.io/part-of: truckmoov

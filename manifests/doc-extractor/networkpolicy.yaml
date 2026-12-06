@@ -1,0 +1,35 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: doc-extractor-service-ingress
+  labels:
+    app.kubernetes.io/name: doc-extractor-service
+    app.kubernetes.io/component: backend
+spec:
+  # Selecting this pod switches ITS ingress from allow-all to deny-except-
+  # listed-rules. auth is the only caller the service accepts (ALLOWED_CALLER
+  # in config.py), so it is the only pod allowed in; everything else in the
+  # namespace is already denied by the default-deny-ingress policy.
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: doc-extractor-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-service
+      ports:
+        - protocol: TCP
+          port: 3006
+    # No rule for 9091: nothing in this cluster scrapes /metrics today (there
+    # is no Prometheus and no monitoring namespace). When a scraper is added,
+    # add its namespaceSelector and port 9091 here.
+  #
+  # Egress: no Egress policyType is declared, and the namespace has no
+  # default-deny egress policy, so DNS and the API server are already
+  # reachable. The verifier needs both: CoreDNS for the Service name, then
+  # https://kubernetes.default.svc for the issuer and JWKS. If an egress
+  # default-deny is ever added to the namespace, this pod needs UDP/TCP 53 to
+  # kube-dns and TCP 443 to the kubernetes Service.

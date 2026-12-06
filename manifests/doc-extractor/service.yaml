@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: doc-extractor-service
+  labels:
+    app.kubernetes.io/name: doc-extractor-service
+    app.kubernetes.io/component: backend
+spec:
+  selector:
+    app.kubernetes.io/name: doc-extractor-service
+  ports:
+    - name: http
+      port: 3006
+      targetPort: http
+    # Declared so a scraper can be pointed at this Service later. It is not
+    # reachable today: the NetworkPolicy opens only the API port, and the
+    # cluster has no Prometheus or monitoring namespace (route-solver opens no
+    # scrape path either).
+    - name: metrics
+      port: 9091
+      targetPort: metrics
