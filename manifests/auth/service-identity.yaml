@@ -26,3 +26,9 @@ spec:
                   audience: notification
                   expirationSeconds: 3600
                   path: notification/token
+              # doc-extractor verifies the audience and the caller's service
+              # account, so it must be this token and not a shared secret.
+              - serviceAccountToken:
+                  audience: doc-extractor
+                  expirationSeconds: 3600
+                  path: doc-extractor/token

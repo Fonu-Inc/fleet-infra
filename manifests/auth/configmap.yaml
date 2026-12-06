@@ -16,6 +16,11 @@ data:
   SMS_TRANSPORT: "null"
   SENTRY_ENVIRONMENT: production
   FLEET_SERVICE_URL: http://fleet-service:3002
+  # Onboarding document extraction. No DOC_EXTRACTOR_AUTH_TOKEN: auth sends
+  # the projected service-account token mounted at
+  # /var/run/secrets/truckmoov/service-tokens/doc-extractor/token (see
+  # service-identity.yaml). doc-extractor accepts no shared secret.
+  DOC_EXTRACTOR_URL: http://doc-extractor-service:3006
   AUDIT_TRUSTED_PROXIES: "10.42.0.0/16"
   # Defaults (2 rps / 120 burst) stall concurrent apply under load; keep a ceiling for abuse.
   # 50/500 still timed out under 1k-VU signup scenario; raise ceiling again.
