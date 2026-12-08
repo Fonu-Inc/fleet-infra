@@ -4,32 +4,13 @@ metadata:
   name: truckmoov-doc-extractor-config
 data:
   # Keep in sync with doc-extractor/README.md. The image defaults are the same;
-  # they are written out here so the service port and the deadline the caller
-  # depends on are visible in git.
   HTTP_PORT: "3006"
   METRICS_PORT: "9091"
   LOG_LEVEL: "INFO"
   # Must stay below auth's 60 s HTTP client timeout, so the caller receives the
   # service's 503 + Retry-After rather than timing out with no response.
   OCR_WORKER_TIMEOUT_SECONDS: "55"
-  # Required, not optional: with no CPU *limit* on the container the cgroup
-  # quota reads "max", and config.py then derives the Paddle thread count from
-  # os.cpu_count(), i.e. every core on the node. On a 16-core host that opens
-  # 16 threads against a 2-CPU request, which is the contention the config
-  # module exists to avoid, and it invalidates the ~10 s warmup / 55 s read
-  # budget measured on two cores. Pinning the threads keeps the request
-  # burstable (no CPU limit) while the read itself stays bounded.
+
   OCR_CPU_THREADS: "2"
-  # The image default is 30 s, which would cut an in-flight 55 s read at 30 s
-  # after SIGTERM. Match the worker deadline instead; the pod's 75 s grace
-  # period leaves 20 s for the process to exit afterwards.
+
   SHUTDOWN_GRACE_SECONDS: "55"
-# There is deliberately no Secret and no token here. The audience
-# (SERVICE_AUDIENCE = "doc-extractor"), the only accepted caller
-# (ALLOWED_CALLER = "auth") and the 256-character field cap are constants in
-# doc-extractor/config.py, not environment variables; setting them here would
-# be dead configuration. The namespace a caller must come from is read from
-# the pod's own service-account token at
-# /var/run/secrets/kubernetes.io/serviceaccount/namespace, so this Deployment
-# runs as ServiceAccount doc-extractor in namespace truckmoov and the caller's
-# token is checked against that namespace.

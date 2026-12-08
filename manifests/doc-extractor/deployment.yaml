@@ -8,23 +8,12 @@ metadata:
     app.kubernetes.io/name: doc-extractor-service
     app.kubernetes.io/component: backend
 spec:
-  # Fixed at two, with no HorizontalPodAutoscaler. A pod holds Paddle's ~5.1 GB
-  # arena after its first document and needs tens of seconds to load the model,
-  # so scaling is a capacity decision rather than a CPU response. The replicas
-  # count is owned here, not by ArgoCD's ignoreDifferences.
-  replicas: 2
+
+  replicas: 1
   strategy:
     rollingUpdate:
-      # Replace in place, never surge. A surge pod needs another 6 GiB of
-      # requests before it can take traffic, and the cluster this runs on is a
-      # single node (ansible/server.yml runs kubeadm init and never joins a
-      # second); 3 x 6 GiB plus the platform stack does not fit, so a surge pod
-      # would sit Pending and the rollout would hang half-finished with the new
-      # image never validated. maxUnavailable 1 costs one of two replicas for
-      # the pull + ~10 s model load, and always makes progress. Deployments
-      # scale down without the eviction API, so the PDB below does not block
-      # this, and a bad image stalls with one old pod still serving rather than
-      # taking the service down.
+
+
       maxUnavailable: 1
       maxSurge: 0
   selector:
@@ -39,37 +28,18 @@ spec:
       imagePullSecrets:
         - name: ghcr-pull-secret
       serviceAccountName: doc-extractor
-      # The verifier fetches the cluster's JWKS with this pod's default
-      # service-account token at
-      # /var/run/secrets/kubernetes.io/serviceaccount/token. That mount must
-      # stay on, or every /extract answers 401.
+
       automountServiceAccountToken: true
-      # SIGTERM stops accepting work, then the service waits up to
-      # SHUTDOWN_GRACE_SECONDS (55 s in the ConfigMap) for admitted requests;
-      # 75 s leaves the process 20 s to exit afterwards.
+
       terminationGracePeriodSeconds: 75
       securityContext:
         seccompProfile:
           type: RuntimeDefault
-        # The image's USER is the named user `deploy` (uid 1001). runAsNonRoot
-        # alone would make kubelet refuse it as unverifiable, so the numeric
-        # uid/gid are pinned here. fsGroup makes the /tmp emptyDir writable.
+
         runAsNonRoot: true
         runAsUser: 1001
         runAsGroup: 1001
         fsGroup: 1001
-      affinity:
-        podAntiAffinity:
-          # Preferred, not required: a single-node cluster must still schedule
-          # both pods. On a multi-node cluster the two replicas land apart, so
-          # one node loss does not take both.
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              podAffinityTerm:
-                labelSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: doc-extractor-service
-                topologyKey: kubernetes.io/hostname
       containers:
         - name: doc-extractor-service
           image: ghcr.io/fonu-inc/truckmoov-doc-extractor
@@ -82,10 +52,7 @@ spec:
           envFrom:
             - configMapRef:
                 name: truckmoov-doc-extractor-config
-          # This is the shared pod-security baseline plus the fields that
-          # component deliberately leaves out. The component is not included:
-          # its JSON6902 `add` on containers/0/securityContext would replace
-          # this object and silently drop readOnlyRootFilesystem.
+
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -96,22 +63,17 @@ spec:
               drop:
                 - ALL
           volumeMounts:
-            # The only path the image writes. The models under /app/.paddleocr
-            # are baked in at build and only read.
+
             - name: tmp
               mountPath: /tmp
-          # /health is 503 while the model loads (200 once ready) and 503 again
-          # if a read overruns its 55 s deadline and the worker has not
-          # returned yet. It is 200 during a normal, even slow, read.
+
           startupProbe:
             httpGet:
               path: /health
               port: http
             periodSeconds: 10
             timeoutSeconds: 5
-            # 30 x 10 s = 300 s, matching OCR_WARMUP_TIMEOUT_SECONDS. A cold
-            # model load is ~10 s on two cores; this leaves room for a slow
-            # node without treating it as a crash loop.
+
             failureThreshold: 30
           readinessProbe:
             httpGet:
@@ -119,7 +81,7 @@ spec:
               port: http
             periodSeconds: 10
             timeoutSeconds: 5
-            # Stop sending documents 30 s after the worker turns unhealthy.
+
             failureThreshold: 3
           livenessProbe:
             httpGet:
@@ -127,23 +89,13 @@ spec:
               port: http
             periodSeconds: 20
             timeoutSeconds: 5
-            # 9 x 20 s = 180 s of continuous 503. A single overrun legitimately
-            # leaves /health unhealthy until that read returns; a predictor
-            # that never returns trips this and the pod is restarted.
+
             failureThreshold: 9
           resources:
-            # Measured, not guessed: 5.1 GB resident after the first band-read
-            # page, flat afterwards. The limit is 8 GiB for headroom; a limit
-            # below 6 GiB OOM-kills the pod on its first document.
-            # CPU is an assumption to measure under concurrent load: 2 CPUs
-            # are the request, and no CPU limit is set so a burst may use idle
-            # node capacity instead of queuing behind the quota. Because there
-            # is no limit, OCR_CPU_THREADS=2 in the ConfigMap is what bounds
-            # Paddle's thread count; without it config.py reads the node's core
-            # count, not the request.
+
             requests:
               cpu: "2"
-              memory: 6Gi
+              memory: 5Gi
             limits:
               memory: 8Gi
       volumes:

@@ -18,6 +18,3 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-  # No ignoreDifferences for /spec/replicas: unlike route-solver, this
-  # Deployment has no HorizontalPodAutoscaler and its replica count is owned
-  # here, so ArgoCD should correct a manual scale.
