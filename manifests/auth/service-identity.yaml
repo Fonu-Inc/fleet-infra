@@ -26,3 +26,7 @@ spec:
                   audience: notification
                   expirationSeconds: 3600
                   path: notification/token
+              - serviceAccountToken:
+                  audience: doc-extractor
+                  expirationSeconds: 3600
+                  path: doc-extractor/token

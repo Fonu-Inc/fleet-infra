@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doc-extractor-service
+  annotations:
+    reloader.stakater.com/auto: "true"
+  labels:
+    app.kubernetes.io/name: doc-extractor-service
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 1
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: doc-extractor-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: doc-extractor-service
+        app.kubernetes.io/component: backend
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      serviceAccountName: doc-extractor
+      # Keep true: the service reads its own token to verify callers; if off, every request gets a 401.
+      automountServiceAccountToken: true
+      terminationGracePeriodSeconds: 75
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+      containers:
+        - name: doc-extractor-service
+          image: ghcr.io/fonu-inc/truckmoov-doc-extractor
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3006
+              name: http
+            - containerPort: 9091
+              name: metrics
+          envFrom:
+            - configMapRef:
+                name: truckmoov-doc-extractor-config
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 9
+          resources:
+            requests:
+              cpu: "2"
+              memory: 5Gi
+            limits:
+              memory: 8Gi
+      volumes:
+        - name: tmp
+          emptyDir: {}
