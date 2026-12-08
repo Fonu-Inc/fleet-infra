@@ -6,7 +6,6 @@ metadata:
     app.kubernetes.io/name: doc-extractor-service
     app.kubernetes.io/component: backend
 spec:
-
   podSelector:
     matchLabels:
       app.kubernetes.io/name: doc-extractor-service

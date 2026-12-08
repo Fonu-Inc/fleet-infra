@@ -3,14 +3,10 @@ kind: ConfigMap
 metadata:
   name: truckmoov-doc-extractor-config
 data:
-  # Keep in sync with doc-extractor/README.md. The image defaults are the same;
   HTTP_PORT: "3006"
   METRICS_PORT: "9091"
   LOG_LEVEL: "INFO"
-  # Must stay below auth's 60 s HTTP client timeout, so the caller receives the
-  # service's 503 + Retry-After rather than timing out with no response.
   OCR_WORKER_TIMEOUT_SECONDS: "55"
-
+  # Without this Paddle uses every core on the node.
   OCR_CPU_THREADS: "2"
-
   SHUTDOWN_GRACE_SECONDS: "55"

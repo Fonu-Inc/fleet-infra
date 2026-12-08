@@ -12,7 +12,6 @@ spec:
     - name: http
       port: 3006
       targetPort: http
-
     - name: metrics
       port: 9091
       targetPort: metrics

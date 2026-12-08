@@ -8,12 +8,9 @@ metadata:
     app.kubernetes.io/name: doc-extractor-service
     app.kubernetes.io/component: backend
 spec:
-
   replicas: 1
   strategy:
     rollingUpdate:
-
-
       maxUnavailable: 1
       maxSurge: 0
   selector:
@@ -28,14 +25,12 @@ spec:
       imagePullSecrets:
         - name: ghcr-pull-secret
       serviceAccountName: doc-extractor
-
+      # Keep true: the service reads its own token to verify callers; if off, every request gets a 401.
       automountServiceAccountToken: true
-
       terminationGracePeriodSeconds: 75
       securityContext:
         seccompProfile:
           type: RuntimeDefault
-
         runAsNonRoot: true
         runAsUser: 1001
         runAsGroup: 1001
@@ -52,7 +47,6 @@ spec:
           envFrom:
             - configMapRef:
                 name: truckmoov-doc-extractor-config
-
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -63,17 +57,14 @@ spec:
               drop:
                 - ALL
           volumeMounts:
-
             - name: tmp
               mountPath: /tmp
-
           startupProbe:
             httpGet:
               path: /health
               port: http
             periodSeconds: 10
             timeoutSeconds: 5
-
             failureThreshold: 30
           readinessProbe:
             httpGet:
@@ -81,7 +72,6 @@ spec:
               port: http
             periodSeconds: 10
             timeoutSeconds: 5
-
             failureThreshold: 3
           livenessProbe:
             httpGet:
@@ -89,10 +79,8 @@ spec:
               port: http
             periodSeconds: 20
             timeoutSeconds: 5
-
             failureThreshold: 9
           resources:
-
             requests:
               cpu: "2"
               memory: 5Gi
