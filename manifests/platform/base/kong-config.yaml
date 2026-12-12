@@ -221,6 +221,25 @@ data:
               minute: 60
               policy: local
               limit_by: ip
+      # Owner-operator ID card uploads wait on OCR and the KYC provider.
+      - name: auth-onboarding-documents
+        url: http://auth-service:3001
+        connect_timeout: 5000
+        read_timeout: 90000
+        write_timeout: 30000
+        retries: 0
+        routes:
+          - name: auth-onboarding-documents-route
+            paths: ['~/auth/onboarding/applications/[^/]+/documents$']
+            methods: ["POST"]
+            regex_priority: 10
+            strip_path: false
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 120
+              policy: local
+              limit_by: ip
       # Service-to-service and scrape endpoints. Callers reach them on the cluster
       # network; from outside they answer exactly like a path Kong has no route for.
       - name: blocked-internal
