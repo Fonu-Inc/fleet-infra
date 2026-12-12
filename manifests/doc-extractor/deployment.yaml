@@ -35,23 +35,29 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+          # /health is 503 until the models are loaded and warmed.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
           readinessProbe:
             httpGet:
               path: /health
               port: http
-            initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 3
-            failureThreshold: 6
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /health
               port: http
-            initialDelaySeconds: 30
             periodSeconds: 20
             timeoutSeconds: 5
             failureThreshold: 3
-          # PaddleOCR CPU inference over pages rendered at ~200 DPI.
+          # Inference runs on 2 threads; the limit lets it use both.
           resources:
             requests:
               cpu: 1000m
