@@ -11,7 +11,7 @@ components:
 - ../components/pod-security
 images:
 - name: ghcr.io/fonu-inc/truckmoov-auth
-  newTag: sha-941cad4199af26499b370980980b40a225a78d7d
+  newTag: sha-c28f300c1da8d301d880a890200f5e628557586d
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
 patches:
