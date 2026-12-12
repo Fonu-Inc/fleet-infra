@@ -1,0 +1,230 @@
+// Same three jobs and labels the Promtail config produced: apps, platform, system.
+
+discovery.kubernetes "pods" {
+  role = "pod"
+  selectors {
+    role  = "pod"
+    field = "spec.nodeName=" + sys.env("HOSTNAME")
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ---- App services (ts/go/py): pods in truckmoov carrying app.kubernetes.io/name
+discovery.relabel "apps" {
+  targets = discovery.kubernetes.pods.targets
+  rule {
+    action        = "keep"
+    source_labels = ["__meta_kubernetes_namespace"]
+    regex         = "truckmoov"
+  }
+  rule {
+    action        = "keep"
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    regex         = ".+"
+  }
+  // platform components never classify as apps even if mislabeled
+  rule {
+    action        = "drop"
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    regex         = "(kong|grafana|loki|alloy|nats|redis|timescaledb|valhalla|traccar|api-docs-portal)"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "apps"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    target_label  = "app"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    target_label  = "service_name"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+    separator     = "/"
+    target_label  = "__path__"
+    replacement   = "/var/log/pods/*$1/*.log"
+  }
+}
+
+local.file_match "apps" {
+  path_targets = discovery.relabel.apps.output
+}
+
+loki.source.file "apps" {
+  targets    = local.file_match.apps.targets
+  forward_to = [loki.process.apps.receiver]
+}
+
+loki.process "apps" {
+  stage.cri {}
+  stage.regex {
+    expression = `"path"\s*:\s*"(?P<path>[^"]*)"`
+  }
+  stage.drop {
+    source              = "path"
+    expression          = "^/(health|healthz|ready|livez|readyz|dispatch/health|notify/health|tracking/health|fleet/health|auth/health)$"
+    drop_counter_reason = "health_check"
+  }
+  // go slog / py / ts json lines
+  stage.json {
+    expressions = { level = "level" }
+  }
+  // legacy NestJS console fallback: "[Nest] 123  - ... ERROR [Ctx] msg"
+  stage.regex {
+    expression = `\s(?P<nest_level>LOG|ERROR|WARN|DEBUG|VERBOSE|FATAL)\s+\[\w+\]`
+  }
+  stage.template {
+    source   = "level"
+    template = `{{ if .level }}{{ .level }}{{ else if .nest_level }}{{ .nest_level }}{{ else }}unknown{{ end }}`
+  }
+  // normalize: lowercase, LOG->info, WARNING->warn, CRITICAL->fatal
+  stage.template {
+    source   = "level"
+    template = `{{ $l := .Value | ToLower }}{{ if eq $l "log" }}info{{ else if eq $l "warning" }}warn{{ else if eq $l "critical" }}fatal{{ else }}{{ $l }}{{ end }}`
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+// ---- Platform components (kong, grafana, loki, nats, redis, dbs, traccar, valhalla)
+discovery.relabel "platform" {
+  targets = discovery.kubernetes.pods.targets
+  rule {
+    action        = "keep"
+    source_labels = ["__meta_kubernetes_namespace"]
+    regex         = "truckmoov"
+  }
+  // pods claimed by the apps job go there, not here
+  rule {
+    action        = "drop"
+    source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+    regex         = ".+"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "platform"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label  = "container"
+  }
+  // service_name: container name fallback, overwritten by `app` label when set
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label  = "service_name"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app"]
+    regex         = "(.+)"
+    target_label  = "service_name"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_label_app"]
+    regex         = "(.+)"
+    target_label  = "app"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+    separator     = "/"
+    target_label  = "__path__"
+    replacement   = "/var/log/pods/*$1/*.log"
+  }
+}
+
+local.file_match "platform" {
+  path_targets = discovery.relabel.platform.output
+}
+
+loki.source.file "platform" {
+  targets    = local.file_match.platform.targets
+  forward_to = [loki.process.platform.receiver]
+}
+
+loki.process "platform" {
+  stage.cri {}
+  // traccar liveness probe hits its own access log
+  stage.drop {
+    expression          = `"GET /api/server HTTP/1.1" 200`
+    drop_counter_reason = "health_check"
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+// ---- Cluster system logs (kube-system, argocd, doppler-operator-system, ...)
+discovery.relabel "system" {
+  targets = discovery.kubernetes.pods.targets
+  rule {
+    action        = "drop"
+    source_labels = ["__meta_kubernetes_namespace"]
+    regex         = "truckmoov"
+  }
+  rule {
+    target_label = "job"
+    replacement  = "system"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_namespace"]
+    target_label  = "namespace"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_name"]
+    target_label  = "pod"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_container_name"]
+    target_label  = "service_name"
+  }
+  rule {
+    source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+    separator     = "/"
+    target_label  = "__path__"
+    replacement   = "/var/log/pods/*$1/*.log"
+  }
+}
+
+local.file_match "system" {
+  path_targets = discovery.relabel.system.output
+}
+
+loki.source.file "system" {
+  targets    = local.file_match.system.targets
+  forward_to = [loki.process.system.receiver]
+}
+
+loki.process "system" {
+  stage.cri {}
+  forward_to = [loki.write.default.receiver]
+}

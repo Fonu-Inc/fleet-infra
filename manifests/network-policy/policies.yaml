@@ -470,7 +470,7 @@ spec:
     - from:
         - podSelector:
             matchLabels:
-              app: promtail
+              app: alloy
         - podSelector:
             matchLabels:
               app: grafana

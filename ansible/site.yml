@@ -57,8 +57,8 @@
             message: privileged containers are not allowed
           - expression: "variables.containers.all(c, c.image.startsWith('ghcr.io/fonu-inc/') || c.image.contains('@sha256:'))"
             message: images must come from ghcr.io/fonu-inc or be pinned by digest
-          - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.hostPath)) || object.spec.serviceAccountName == 'promtail'"
-            message: host path volumes are only allowed for promtail
+          - expression: "!has(object.spec.volumes) || object.spec.volumes.all(v, !has(v.hostPath)) || object.spec.serviceAccountName == 'alloy'"
+            message: host path volumes are only allowed for alloy
       ---
       apiVersion: admissionregistration.k8s.io/v1
       kind: ValidatingAdmissionPolicyBinding
