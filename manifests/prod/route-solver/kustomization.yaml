@@ -17,3 +17,17 @@ patches:
     - op: replace
       path: /spec/minReplicas
       value: 2
+# MAX_WORKERS=4 concurrent CPU-bound solves: one core guaranteed, room for all four.
+- target:
+    kind: Deployment
+    name: route-solver-service
+  patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/resources
+      value:
+        requests:
+          cpu: "1"
+          memory: 512Mi
+        limits:
+          cpu: "4"
+          memory: 1Gi
