@@ -12,7 +12,6 @@ data:
   REDIS_HOST: redis
   REDIS_PORT: "6379"
   DEFAULT_TENANT: default
-  MAIL_TRANSPORT: "null"
   SMS_TRANSPORT: "null"
   SENTRY_ENVIRONMENT: production
   FLEET_SERVICE_URL: http://fleet-service:3002
