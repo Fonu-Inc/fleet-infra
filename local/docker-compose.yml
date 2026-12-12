@@ -183,6 +183,7 @@ services:
       NATS_STREAM: truckmoov_events
       DEFAULT_TENANT: default
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      LEGACY_TOKENS_ACCEPTED: "true"
       NOTIFICATION_SERVICE_URL: http://notification-service:3003
       FRONTEND_URL: http://localhost:3000
       MAIL_TRANSPORT: "null"
@@ -263,6 +264,7 @@ services:
       NATS_STREAM: truckmoov_events
       DEFAULT_TENANT: default
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      LEGACY_TOKENS_ACCEPTED: "true"
       NOTIFICATION_SERVICE_URL: http://notification-service:3003
       DISPATCH_SERVICE_URL: http://dispatch-service:3005
       POSTGRES_HOST: postgres
@@ -348,6 +350,7 @@ services:
       NATS_STREAM: truckmoov_events
       DEFAULT_TENANT: default
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      LEGACY_TOKENS_ACCEPTED: "true"
       NOTIFICATION_SERVICE_URL: http://notification-service:3003
       FLEET_SERVICE_URL: http://fleet-service:3002
       POSTGRES_HOST: postgres
