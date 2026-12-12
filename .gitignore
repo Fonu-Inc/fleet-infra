@@ -1,1 +1,6 @@
 ansible/env/
+
+# local dev stack
+local/.env
+local/.logs/
+local/.kong.host.yml

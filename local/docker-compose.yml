@@ -1,0 +1,379 @@
+name: truckmoov-platform
+
+services:
+  api-docs-portal:
+    image: nginx:1.27.5-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    restart: unless-stopped
+    volumes:
+      - ../manifests/platform/base/docs/swagger:/usr/share/nginx/html:ro
+      - ../manifests/platform/base/docs/swagger/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  kong:
+    image: kong:3.6.1@sha256:a42d2b4503e7b6674ca7914883bdb0d2274b806b0e397a6af28d1dd57aafce4e
+    restart: unless-stopped
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 127.0.0.1:8001
+    ports:
+      - "${KONG_PROXY_PORT:-8000}:8000"
+      - "127.0.0.1:${KONG_ADMIN_PORT:-8001}:8001"
+    volumes:
+      - ${KONG_CONFIG_PATH:-../manifests/platform/base/kong/kong.yml}:/etc/kong/kong.yml:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgis/postgis:16-3.4}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-truckmoov}
+      POSTGRES_USER: ${POSTGRES_USER:-truckmoov}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-truckmoov}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  timescaledb:
+    image: timescale/timescaledb:2.17.2-pg16
+    restart: unless-stopped
+    profiles: ["timescaledb"]
+    environment:
+      POSTGRES_DB: ${TIMESCALE_DB:-telemetry}
+      POSTGRES_USER: ${TIMESCALE_USER:-truckmoov}
+      POSTGRES_PASSWORD: ${TIMESCALE_PASSWORD:-truckmoov}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "127.0.0.1:${TIMESCALE_PORT:-5433}:5432"
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TIMESCALE_USER:-truckmoov} -d ${TIMESCALE_DB:-telemetry}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana-oss:11.2.0}
+    restart: unless-stopped
+    profiles: ["grafana"]
+    environment:
+      GF_SERVER_DOMAIN: ${GRAFANA_DOMAIN:-localhost}
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-http://localhost:3000/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: ${GRAFANA_SERVE_FROM_SUB_PATH:-false}
+      GF_SERVER_ENFORCE_DOMAIN: "false"
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_LOG_MODE: console
+      GF_DATABASE_TYPE: ${GRAFANA_DATABASE_TYPE:-sqlite3}
+      GF_DATABASE_HOST: ${GRAFANA_DATABASE_HOST:-postgres:5432}
+      GF_DATABASE_NAME: ${GRAFANA_DATABASE_NAME:-grafana}
+      GF_DATABASE_USER: ${GRAFANA_DATABASE_USER:-truckmoov}
+      GF_DATABASE_PASSWORD: ${GRAFANA_DATABASE_PASSWORD:-truckmoov}
+      TRUCKMOOV_GRAFANA_DS_HOST: ${TRUCKMOOV_GRAFANA_DS_HOST:-postgres:5432}
+      TRUCKMOOV_GRAFANA_DS_NAME: ${TRUCKMOOV_GRAFANA_DS_NAME:-truckmoov}
+      TRUCKMOOV_GRAFANA_DS_USER: ${TRUCKMOOV_GRAFANA_DS_USER:-truckmoov}
+      TRUCKMOOV_GRAFANA_DS_PASSWORD: ${TRUCKMOOV_GRAFANA_DS_PASSWORD:-truckmoov}
+      TRUCKMOOV_GRAFANA_DS_SSLMODE: ${TRUCKMOOV_GRAFANA_DS_SSLMODE:-disable}
+      TRUCKMOOV_GRAFANA_DS_TIMESCALEDB: ${TRUCKMOOV_GRAFANA_DS_TIMESCALEDB:-false}
+      TRUCKMOOV_GRAFANA_LOKI_URL: ${TRUCKMOOV_GRAFANA_LOKI_URL:-http://loki:3100}
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../manifests/platform/base/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../manifests/platform/base/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      loki:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  loki:
+    image: ${LOKI_IMAGE:-grafana/loki:3.2.1}
+    restart: unless-stopped
+    profiles: ["grafana"]
+    command: ["-config.file=/etc/loki/config.yaml"]
+    ports:
+      - "127.0.0.1:${LOKI_PORT:-3100}:3100"
+    volumes:
+      - loki-data:/loki
+      - ../manifests/platform/base/observability/loki/local-config.yaml:/etc/loki/config.yaml:ro
+
+  promtail:
+    image: ${PROMTAIL_IMAGE:-grafana/promtail:3.2.1}
+    restart: unless-stopped
+    profiles: ["grafana"]
+    command: ["-config.file=/etc/promtail/config.yaml"]
+    volumes:
+      - ../manifests/platform/base/observability/promtail/docker-config.yaml:/etc/promtail/config.yaml:ro
+      - ./.logs:/workspace/logs:ro
+      - /var/log:/var/log:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - promtail-data:/tmp/promtail
+    depends_on:
+      loki:
+        condition: service_started
+
+  redis:
+    image: redis:7.4.10-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD required}"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  nats:
+    image: nats:2.11.17-alpine@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    ports:
+      - "127.0.0.1:${NATS_CLIENT_PORT:-4222}:4222"
+      - "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222"
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Auth runs as a real service in mock mode so /auth and /docs/auth work
+  # without requiring a separate host-side Nest process.
+  auth-service:
+    build:
+      context: ../../truckmoov-services-ts
+      dockerfile: Dockerfile.auth
+      args:
+        APP_USER: ${APP_USER:-app}
+    profiles: ["mocks"]
+    environment:
+      NODE_ENV: production
+      AUTH_PORT: 3001
+      PERSISTENCE_BACKEND: mikro-orm
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: truckmoov
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_DB: truckmoov
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: truckmoov_events
+      DEFAULT_TENANT: default
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      NOTIFICATION_SERVICE_URL: http://notification-service:3003
+      FRONTEND_URL: http://localhost:3000
+      MAIL_TRANSPORT: "null"
+      SMS_TRANSPORT: "null"
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000
+      OBJECT_STORAGE_PROVIDER: ${OBJECT_STORAGE_PROVIDER:-wasabi}
+      OBJECT_STORAGE_REGION: ${OBJECT_STORAGE_REGION:-eu-west-1}
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-https://s3.eu-west-1.wasabisys.com}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-truckmoov-dev}
+      OBJECT_STORAGE_PUBLIC_BUCKET: ${OBJECT_STORAGE_PUBLIC_BUCKET:-}
+      OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:-}
+      OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:-}
+      OBJECT_STORAGE_FORCE_PATH_STYLE: ${OBJECT_STORAGE_FORCE_PATH_STYLE:-false}
+      OBJECT_STORAGE_PUBLIC_BASE_URL: ${OBJECT_STORAGE_PUBLIC_BASE_URL:-}
+      OBJECT_STORAGE_PREFIX: ${OBJECT_STORAGE_PREFIX:-local/}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  # Fleet runs as a real service in mock mode so /fleet and /docs/fleet work
+  # without requiring a separate host-side Nest process.
+  fleet-service:
+    build:
+      context: ../../truckmoov-services-ts
+      dockerfile: Dockerfile.fleet
+      args:
+        APP_USER: ${APP_USER:-app}
+    profiles: ["mocks"]
+    environment:
+      NODE_ENV: production
+      FLEET_PORT: 3002
+      PERSISTENCE_BACKEND: mikro-orm
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: truckmoov
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_DB: truckmoov
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: truckmoov_events
+      DEFAULT_TENANT: default
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000
+      RATE_LIMIT_RPS: 100
+      RATE_LIMIT_BURST: 200
+      OBJECT_STORAGE_PROVIDER: ${OBJECT_STORAGE_PROVIDER:-wasabi}
+      OBJECT_STORAGE_REGION: ${OBJECT_STORAGE_REGION:-eu-west-1}
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-https://s3.eu-west-1.wasabisys.com}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-truckmoov-dev}
+      OBJECT_STORAGE_PUBLIC_BUCKET: ${OBJECT_STORAGE_PUBLIC_BUCKET:-}
+      OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:-}
+      OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:-}
+      OBJECT_STORAGE_FORCE_PATH_STYLE: ${OBJECT_STORAGE_FORCE_PATH_STYLE:-false}
+      OBJECT_STORAGE_PUBLIC_BASE_URL: ${OBJECT_STORAGE_PUBLIC_BASE_URL:-}
+      OBJECT_STORAGE_PREFIX: ${OBJECT_STORAGE_PREFIX:-local/}
+      VEHICLE_HEALTH_THRESHOLD_MS: 300000
+      TRACCAR_BASE_URL: http://traccar:8082
+      # Deployed fleet has its own non-admin Traccar user; locally it falls
+      # back to the admin so a fresh stack works without provisioning one.
+      TRACCAR_SERVICE_EMAIL: ${TRACCAR_SERVICE_EMAIL:-${TRACCAR_ADMIN_EMAIL:-admin@truckmoov.local}}
+      TRACCAR_SERVICE_PASSWORD: ${TRACCAR_SERVICE_PASSWORD:-${TRACCAR_ADMIN_PASSWORD:?TRACCAR_ADMIN_PASSWORD required}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      traccar:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: ../../truckmoov-services-go
+      dockerfile: Dockerfile.notification
+    profiles: ["mocks"]
+    environment:
+      NOTIFICATION_PORT: 3003
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: truckmoov_events
+      DEFAULT_TENANT: default
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      NOTIFICATION_SERVICE_URL: http://notification-service:3003
+      DISPATCH_SERVICE_URL: http://dispatch-service:3005
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-truckmoov}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_DB: ${POSTGRES_DB:-truckmoov}
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-disable}
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD required}
+      REDIS_DB: "0"
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000
+      WHATSAPP_API_BASE_URL: ${WHATSAPP_API_BASE_URL:-https://graph.facebook.com/v18.0}
+      WHATSAPP_APP_ID: ${WHATSAPP_APP_ID:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_ACCOUNT_ENCRYPTION_KEY: ${WHATSAPP_ACCOUNT_ENCRYPTION_KEY:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_BUSINESS_ACCOUNT_ID: ${WHATSAPP_BUSINESS_ACCOUNT_ID:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: ${WHATSAPP_WEBHOOK_VERIFY_TOKEN:-}
+      SMS_SERVICE_URL: ${SMS_SERVICE_URL:-}
+      SMS_SERVICE_USER_NAME: ${SMS_SERVICE_USER_NAME:-}
+      SMS_SERVICE_PASSWORD: ${SMS_SERVICE_PASSWORD:-}
+      SMS_SERVICE_SENDER_ID: ${SMS_SERVICE_SENDER_ID:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  tracking-service:
+    image: mendhak/http-https-echo:36
+    profiles: ["mocks"]
+    environment:
+      HTTP_PORT: 3004
+      LOG_WITHOUT_NEWLINE: "true"
+
+  traccar:
+    image: traccar/traccar:6.14@sha256:b7a19c3aa641dd775897173ac21ba6ca410a72047736d065fe63ab344f62eaac
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+      - "5000-5150:5000-5150"
+    volumes:
+      - ./traccar/traccar.xml:/opt/traccar/conf/traccar.xml:ro
+      - traccar-logs:/opt/traccar/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8082/api/server >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 10
+
+  route-solver:
+    build:
+      context: ../../truckmoov-services-py/route-solver
+      args:
+        APP_USER: ${APP_USER:-app}
+    profiles: ["mocks"]
+    ports:
+      - "${ROUTE_SOLVER_PORT:-50051}:50051"
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=:50051"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # Dispatch runs as a real service in mock mode so /dispatch and /docs/dispatch
+  # work without requiring a separate host-side Go process.
+  dispatch-service:
+    build:
+      context: ../../truckmoov-services-go
+      dockerfile: Dockerfile.dispatch
+    profiles: ["mocks"]
+    environment:
+      DISPATCH_PORT: 3005
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: truckmoov_events
+      DEFAULT_TENANT: default
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
+      NOTIFICATION_SERVICE_URL: http://notification-service:3003
+      FLEET_SERVICE_URL: http://fleet-service:3002
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-truckmoov}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_DB: ${POSTGRES_DB:-truckmoov}
+      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE:-disable}
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000
+      RATE_LIMIT_RPS: 100
+      RATE_LIMIT_BURST: 200
+      ROUTE_SOLVER_ADDR: route-solver:50051
+      VALHALLA_URL: ${VALHALLA_URL:-http://valhalla:8002}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      route-solver:
+        condition: service_healthy
+
+volumes:
+  grafana-data:
+  loki-data:
+  postgres-data:
+  timescale-data:
+  nats-data:
+  promtail-data:
+  traccar-logs:
