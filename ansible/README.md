@@ -141,7 +141,7 @@ The run:
 
 The server always uses Doppler. `apps=` works here too: only those apps (plus the platform) are handed to ArgoCD. The clone is not needed after the run.
 
-For the production cluster add `-e apps_dir=apps-prod`: ArgoCD then syncs the `apps-prod/` Applications, which deploy `manifests/prod/*` and `manifests/platform/overlays/prod` with the `prd_` Doppler configs. Before that run, create the `prd_` configs in Doppler and replace the two `placeholder.invalid` hostnames in `manifests/platform/overlays/prod/managed-databases.yaml` with the managed Postgres and TimescaleDB endpoints.
+For the staging cluster add `-e apps_dir=apps-stage` (single node, `manifests/stage/*` and `manifests/platform/overlays/stage`); for production add `-e apps_dir=apps-prod`: ArgoCD then syncs the `apps-prod/` Applications, which deploy `manifests/prod/*` and `manifests/platform/overlays/prod` with the `prd_` Doppler configs. Before that run, create the `prd_` configs in Doppler and replace the two `placeholder.invalid` hostnames in that environment's database patch (`manifests/platform/overlays/stage/databases.yaml` or `manifests/platform/overlays/prod/managed-databases.yaml`) with its Postgres and TimescaleDB endpoints.
 
 The host nginx stays as it is: it forwards the API to `127.0.0.1:30081` and ArgoCD to `127.0.0.1:30080`. Those ports answer only on the server itself.
 

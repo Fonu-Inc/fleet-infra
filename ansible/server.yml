@@ -365,7 +365,7 @@
 - name: Hand everything to ArgoCD
   ansible.builtin.command: kubectl apply -f -
   args:
-    stdin: "{{ lookup('file', bootstrap + ('/root-app-prod.yaml' if (apps_dir | default('apps')) == 'apps-prod' else '/root-app.yaml')) }}"
+    stdin: "{{ lookup('file', bootstrap + '/' + {'apps': 'root-app.yaml', 'apps-stage': 'root-app-stage.yaml', 'apps-prod': 'root-app-prod.yaml'}[apps_dir | default('apps')]) }}"
   when: (apps | default('all')) == 'all'
   changed_when: false
 

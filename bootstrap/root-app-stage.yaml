@@ -1,0 +1,28 @@
+# App-of-apps root. Applied ONCE, manually, during cluster bootstrap
+# (by ansible/site.yml). After this exists, ArgoCD watches the `apps-stage/`
+# directory itself — any Application manifest added there (e.g. a new
+# service's apps-stage/<service>.yaml) is picked up and synced automatically on
+# the next reconcile. No further `kubectl apply` is ever needed to register
+# a new service; committing its apps-stage/<service>.yaml to this repo is enough.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root-apps
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Fonu-Inc/truckmoov-gitops
+    targetRevision: main
+    path: apps-stage
+    directory:
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
