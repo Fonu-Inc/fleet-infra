@@ -105,6 +105,7 @@ resources:
   - traccar-configmap.yaml
   - traccar-pvc.yaml
   - traccar-db-init-job.yaml
+  - traccar-history-cleanup-cronjob.yaml
   - db-access-job.yaml
   - traccar-deployment.yaml
   - traccar-access-job.yaml

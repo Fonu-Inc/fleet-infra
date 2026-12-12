@@ -1,0 +1,30 @@
+# Replaced by redis-ha.yaml and per-pod volumes; a node-local PVC pins a pod to one node.
+$patch: delete
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+---
+$patch: delete
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+---
+$patch: delete
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: traccar-data
+---
+$patch: delete
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: valhalla-data
+---
+$patch: delete
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: maps-data

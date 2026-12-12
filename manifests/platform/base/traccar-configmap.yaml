@@ -21,4 +21,8 @@ data:
       <entry key='forward.url'>http://tracking-service:3004/tracking/ingest/vendor/traccar</entry>
       <entry key='forward.header'>X-Api-Key: ${GPS_API_KEY}</entry>
       <entry key='forward.retry.enable'>true</entry>
+
+      <!-- Empty type leaves broadcast off (single replica); prod sets redis so replicas share device state. -->
+      <entry key='broadcast.type'>${TRACCAR_BROADCAST_TYPE}</entry>
+      <entry key='broadcast.address'>${TRACCAR_BROADCAST_ADDRESS}</entry>
     </properties>

@@ -1,0 +1,29 @@
+# Both hostnames are set when the managed database instances are created.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  type: ExternalName
+  externalName: postgres.placeholder.invalid
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: timescaledb
+spec:
+  type: ExternalName
+  externalName: timescaledb.placeholder.invalid
+  selector: null
+---
+$patch: delete
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: timescaledb
+---
+$patch: delete
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: timescaledb-data

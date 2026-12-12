@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Production pins its own image tag: CI bumps the dev tag in ../../realtime/kustomization.yaml only.
+resources:
+- ../../realtime
+components:
+- ../../components/ha
+images:
+- name: ghcr.io/fonu-inc/truckmoov-realtime
+  newTag: sha-815864ecc0704e7e54d7a11a50057529572b4fe6
+replicas:
+- name: realtime-service
+  count: 3

@@ -1,0 +1,284 @@
+# Redis primary + two replicas, a Sentinel beside each, and HAProxy as the `redis`
+# Service sending clients to whichever node Sentinel has made primary, so no
+# client needs Sentinel support.
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-node
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: redis-node
+  ports:
+    - name: redis
+      port: 6379
+    - name: sentinel
+      port: 26379
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-ha-scripts
+data:
+  find-primary.sh: |
+    # Prints the primary the other Sentinels agree on, or nothing on a fresh group.
+    for h in redis-node-0.redis-node.truckmoov.svc.cluster.local redis-node-1.redis-node.truckmoov.svc.cluster.local redis-node-2.redis-node.truckmoov.svc.cluster.local; do
+      [ "$h" = "$ME" ] && continue
+      m=$(env -u REDISCLI_AUTH redis-cli -h "$h" -p 26379 sentinel get-master-addr-by-name mymaster 2>/dev/null | head -1) || true
+      [ -n "$m" ] && echo "$m" && exit 0
+    done
+  redis.sh: |
+    set -eu
+    ME="$(hostname).redis-node.truckmoov.svc.cluster.local"
+    PRIMARY=$(ME="$ME" sh /scripts/find-primary.sh)
+    [ -z "$PRIMARY" ] && PRIMARY="redis-node-0.redis-node.truckmoov.svc.cluster.local"
+    REPLICA=""
+    [ "$PRIMARY" != "$ME" ] && REPLICA="--replicaof $PRIMARY 6379"
+    exec redis-server --appendonly yes --requirepass "$REDIS_PASSWORD" --masterauth "$REDIS_PASSWORD" \
+      --replica-announce-ip "$ME" $REPLICA
+  sentinel.sh: |
+    set -eu
+    ME="$(hostname).redis-node.truckmoov.svc.cluster.local"
+    PRIMARY=$(ME="$ME" sh /scripts/find-primary.sh)
+    [ -z "$PRIMARY" ] && PRIMARY="redis-node-0.redis-node.truckmoov.svc.cluster.local"
+    cat > /sentinel/sentinel.conf <<EOF
+    port 26379
+    sentinel resolve-hostnames yes
+    sentinel announce-hostnames yes
+    sentinel announce-ip $ME
+    sentinel monitor mymaster $PRIMARY 6379 2
+    sentinel auth-pass mymaster $REDIS_PASSWORD
+    sentinel down-after-milliseconds mymaster 5000
+    sentinel failover-timeout mymaster 60000
+    sentinel parallel-syncs mymaster 1
+    EOF
+    exec redis-server /sentinel/sentinel.conf --sentinel
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-node
+spec:
+  serviceName: redis-node
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: redis-node
+  template:
+    metadata:
+      labels:
+        app: redis-node
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: redis-node
+      containers:
+        - name: redis
+          image: redis:7.4.10-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
+          command: ["sh", "/scripts/redis.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: REDIS_PASSWORD
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: REDIS_PASSWORD
+          ports:
+            - containerPort: 6379
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: scripts
+              mountPath: /scripts
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 10
+            periodSeconds: 20
+        - name: sentinel
+          image: redis:7.4.10-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
+          command: ["sh", "/scripts/sentinel.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: REDIS_PASSWORD
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: REDIS_PASSWORD
+          ports:
+            - containerPort: 26379
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          volumeMounts:
+            - name: sentinel
+              mountPath: /sentinel
+            - name: scripts
+              mountPath: /scripts
+          readinessProbe:
+            tcpSocket:
+              port: 26379
+            periodSeconds: 10
+      volumes:
+        - name: scripts
+          configMap:
+            name: redis-ha-scripts
+        - name: sentinel
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-haproxy
+data:
+  haproxy.cfg: |
+    global
+      log stdout format raw local0 warning
+    defaults
+      mode tcp
+      log global
+      timeout connect 3s
+      timeout client 24h
+      timeout server 24h
+      timeout check 2s
+    resolvers k8s
+      parse-resolv-conf
+      hold valid 5s
+    frontend redis
+      bind :6379
+      default_backend primary
+    backend primary
+      option tcp-check
+      tcp-check connect
+      tcp-check send "AUTH ${REDIS_PASSWORD}\r\n"
+      tcp-check expect string +OK
+      tcp-check send "INFO replication\r\n"
+      tcp-check expect string role:master
+      tcp-check send "QUIT\r\n"
+      tcp-check expect string +OK
+      default-server check inter 1s fall 2 rise 2 on-marked-down shutdown-sessions resolvers k8s init-addr none
+      server r0 redis-node-0.redis-node.truckmoov.svc.cluster.local:6379
+      server r1 redis-node-1.redis-node.truckmoov.svc.cluster.local:6379
+      server r2 redis-node-2.redis-node.truckmoov.svc.cluster.local:6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-haproxy
+  annotations:
+    secrets.doppler.com/reload: "true"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 99
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels:
+              app: redis
+      containers:
+        - name: haproxy
+          image: haproxy:3.2.9-alpine@sha256:ae91de18c97229ce0de925a69c6be2df58f4a11e0990052e94db0adbb941c607
+          args: ["-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-platform-secrets
+                  key: REDIS_PASSWORD
+          ports:
+            - containerPort: 6379
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /usr/local/etc/haproxy
+          readinessProbe:
+            tcpSocket:
+              port: 6379
+            periodSeconds: 5
+      volumes:
+        - name: config
+          configMap:
+            name: redis-haproxy

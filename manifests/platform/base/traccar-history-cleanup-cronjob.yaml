@@ -1,0 +1,91 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: traccar-history-cleanup
+spec:
+  # Traccar has no retention setting; this keeps its positions and events to TRACCAR_HISTORY_DAYS.
+  schedule: "30 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: traccar-history-cleanup
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: cleanup
+              image: postgres:16.15-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  export PGPASSWORD="$POSTGRES_PASSWORD"
+                  q() { psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$TRACCAR_DB_NAME" -v ON_ERROR_STOP=1 -tAc "$1"; }
+                  q "CREATE INDEX CONCURRENTLY IF NOT EXISTS tc_positions_fixtime_idx ON tc_positions (fixtime)"
+                  q "CREATE INDEX CONCURRENTLY IF NOT EXISTS tc_events_eventtime_idx ON tc_events (eventtime)"
+                  cutoff="now() - interval '${TRACCAR_HISTORY_DAYS} days'"
+                  # Batches keep each transaction short; a device's latest position is never deleted.
+                  while :; do
+                    n=$(q "WITH d AS (DELETE FROM tc_positions WHERE id IN (
+                          SELECT id FROM tc_positions WHERE fixtime < $cutoff
+                            AND id NOT IN (SELECT positionid FROM tc_devices WHERE positionid IS NOT NULL)
+                          LIMIT 10000) RETURNING 1) SELECT count(*) FROM d")
+                    [ "$n" -eq 0 ] && break
+                  done
+                  while :; do
+                    n=$(q "WITH d AS (DELETE FROM tc_events WHERE id IN (
+                          SELECT id FROM tc_events WHERE eventtime < $cutoff LIMIT 10000) RETURNING 1) SELECT count(*) FROM d")
+                    [ "$n" -eq 0 ] && break
+                  done
+                  echo "Traccar history older than ${TRACCAR_HISTORY_DAYS} days removed."
+              env:
+                - name: TRACCAR_HISTORY_DAYS
+                  value: "14"
+                - name: TRACCAR_DB_NAME
+                  value: traccar
+                - name: POSTGRES_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_HOST
+                - name: POSTGRES_PORT
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_PORT
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: TRACCAR_DB_USER
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: TRACCAR_DB_PASSWORD
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi

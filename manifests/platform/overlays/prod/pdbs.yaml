@@ -1,0 +1,59 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kong
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: kong
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: traccar
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: traccar
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: valhalla
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: valhalla
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: maps
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: maps
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: redis
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: redis
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: redis-node
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: redis-node

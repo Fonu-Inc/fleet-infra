@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Three-node production cluster. Postgres and TimescaleDB are managed services
+# outside the cluster; Redis runs as a Sentinel group behind HAProxy.
+resources:
+- ../../base
+- doppler-platform-secret.yaml
+- doppler-dispatch-secret.yaml
+- doppler-ghcr-secret.yaml
+- redis-ha.yaml
+- pdbs.yaml
+patches:
+- path: managed-databases.yaml
+- path: delete-single-node-storage.yaml
+- path: kong.yaml
+- path: traccar.yaml
+- target:
+    kind: Deployment
+    name: traccar
+  path: traccar-broadcast.yaml
+- path: valhalla.yaml
+- path: maps.yaml

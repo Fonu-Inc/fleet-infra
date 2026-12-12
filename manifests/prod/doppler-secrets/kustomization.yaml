@@ -1,0 +1,41 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# No namespace transformer, for the reason given in ../../doppler-secrets/kustomization.yaml.
+resources:
+- ../../doppler-secrets
+patches:
+- target:
+    kind: DopplerSecret
+    name: truckmoov-auth-secrets
+  patch: |-
+    - op: replace
+      path: /spec/config
+      value: prd_auth
+- target:
+    kind: DopplerSecret
+    name: truckmoov-fleet-secrets
+  patch: |-
+    - op: replace
+      path: /spec/config
+      value: prd_fleet
+- target:
+    kind: DopplerSecret
+    name: truckmoov-notification-secrets
+  patch: |-
+    - op: replace
+      path: /spec/config
+      value: prd_notification
+- target:
+    kind: DopplerSecret
+    name: truckmoov-tracking-secrets
+  patch: |-
+    - op: replace
+      path: /spec/config
+      value: prd_tracking
+- target:
+    kind: DopplerSecret
+    name: truckmoov-realtime-secrets
+  patch: |-
+    - op: replace
+      path: /spec/config
+      value: prd_realtime

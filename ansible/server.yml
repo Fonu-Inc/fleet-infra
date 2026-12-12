@@ -365,14 +365,14 @@
 - name: Hand everything to ArgoCD
   ansible.builtin.command: kubectl apply -f -
   args:
-    stdin: "{{ lookup('file', bootstrap + '/root-app.yaml') }}"
+    stdin: "{{ lookup('file', bootstrap + ('/root-app-prod.yaml' if (apps_dir | default('apps')) == 'apps-prod' else '/root-app.yaml')) }}"
   when: (apps | default('all')) == 'all'
   changed_when: false
 
 - name: Hand only the platform and the selected apps to ArgoCD
   ansible.builtin.command: kubectl apply -f -
   args:
-    stdin: "{{ lookup('file', gitops + '/apps/' + item + '.yaml') }}"
+    stdin: "{{ lookup('file', gitops + '/' + (apps_dir | default('apps')) + '/' + item + '.yaml') }}"
   loop: "{{ ['projects', 'doppler-operator', 'doppler-secrets', 'platform', 'network-policy'] + selected_apps }}"
   when: (apps | default('all')) != 'all'
   changed_when: false

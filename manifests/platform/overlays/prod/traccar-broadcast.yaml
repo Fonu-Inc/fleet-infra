@@ -1,0 +1,21 @@
+# REDIS_PASSWORD goes first so the broadcast URL below can reference it.
+- op: add
+  path: /spec/template/spec/initContainers/0/env/0
+  value:
+    name: REDIS_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: truckmoov-platform-secrets
+        key: REDIS_PASSWORD
+- op: test
+  path: /spec/template/spec/initContainers/0/env/2/name
+  value: TRACCAR_BROADCAST_TYPE
+- op: replace
+  path: /spec/template/spec/initContainers/0/env/2/value
+  value: redis
+- op: test
+  path: /spec/template/spec/initContainers/0/env/3/name
+  value: TRACCAR_BROADCAST_ADDRESS
+- op: replace
+  path: /spec/template/spec/initContainers/0/env/3/value
+  value: redis://:$(REDIS_PASSWORD)@redis:6379

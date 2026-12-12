@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Production pins its own image tag: CI bumps the dev tag in ../../fleet/kustomization.yaml only.
+resources:
+- ../../fleet
+- pdb.yaml
+components:
+- ../../components/ha
+images:
+- name: ghcr.io/fonu-inc/truckmoov-fleet
+  newTag: sha-bf5cb80573401909be0b006aa2c5796ba411b32b
+patches:
+- target:
+    kind: HorizontalPodAutoscaler
+    name: fleet-service
+  patch: |-
+    - op: replace
+      path: /spec/minReplicas
+      value: 2

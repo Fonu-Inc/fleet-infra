@@ -31,10 +31,16 @@ spec:
                 -e "s|\${POSTGRES_PASSWORD}|${POSTGRES_PASSWORD}|g" \
                 -e "s|\${TRACCAR_DB_NAME}|${TRACCAR_DB_NAME}|g" \
                 -e "s|\${GPS_API_KEY}|${GPS_API_KEY}|g" \
+                -e "s|\${TRACCAR_BROADCAST_TYPE}|${TRACCAR_BROADCAST_TYPE}|g" \
+                -e "s|\${TRACCAR_BROADCAST_ADDRESS}|${TRACCAR_BROADCAST_ADDRESS}|g" \
                 /tmpl/traccar.xml.tmpl > /rendered/traccar.xml
           env:
             - name: TRACCAR_DB_NAME
               value: traccar
+            - name: TRACCAR_BROADCAST_TYPE
+              value: ""
+            - name: TRACCAR_BROADCAST_ADDRESS
+              value: ""
             - name: GPS_API_KEY
               valueFrom:
                 secretKeyRef:
