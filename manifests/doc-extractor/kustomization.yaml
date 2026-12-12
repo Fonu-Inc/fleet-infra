@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: truckmoov
+resources:
+- configmap.yaml
+- serviceaccount.yaml
+- service.yaml
+- deployment.yaml
+- networkpolicy.yaml
+components:
+- ../components/pod-security
+images:
+- name: ghcr.io/fonu-inc/truckmoov-doc-extractor
+  newTag: sha-f7d1f0ef97b1b43ed63e7b8b9384e50035d164a4
+commonLabels:
+  app.kubernetes.io/part-of: truckmoov
+patches:
+- path: security.yaml
+  target:
+    kind: Deployment
+    name: doc-extractor-service

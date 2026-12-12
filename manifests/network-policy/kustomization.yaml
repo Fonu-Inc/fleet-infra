@@ -3,7 +3,8 @@ kind: Kustomization
 # Default-deny ingress for the truckmoov namespace, built from the service call
 # map, synced by apps/network-policy.yaml. Network policies have no log-only
 # mode: if a call the map missed breaks, add it here rather than disabling the
-# app. The route-solver-service policy stays with the route-solver app.
+# app. The route-solver-service and doc-extractor-service policies stay with
+# their apps.
 namespace: truckmoov
 resources:
   - policies.yaml

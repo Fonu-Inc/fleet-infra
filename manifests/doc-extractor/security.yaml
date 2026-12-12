@@ -1,0 +1,10 @@
+# Applied after the pod-security component, which replaces securityContext whole.
+- op: add
+  path: /spec/template/spec/securityContext/runAsNonRoot
+  value: true
+- op: add
+  path: /spec/template/spec/securityContext/runAsUser
+  value: 1001
+- op: add
+  path: /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem
+  value: true

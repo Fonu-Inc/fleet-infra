@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doc-extractor-service
+  annotations:
+    reloader.stakater.com/auto: "true"
+  labels:
+    app.kubernetes.io/name: doc-extractor-service
+    app.kubernetes.io/component: backend
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: doc-extractor-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: doc-extractor-service
+        app.kubernetes.io/component: backend
+    spec:
+      serviceAccountName: doc-extractor
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      containers:
+        - name: doc-extractor-service
+          image: ghcr.io/fonu-inc/truckmoov-doc-extractor
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3006
+              name: http
+            - containerPort: 9091
+              name: metrics
+          envFrom:
+            - configMapRef:
+                name: truckmoov-doc-extractor-config
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          # PaddleOCR CPU inference over pages rendered at ~200 DPI.
+          resources:
+            requests:
+              cpu: 1000m
+              memory: 2Gi
+            limits:
+              cpu: 2000m
+              memory: 3Gi
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi

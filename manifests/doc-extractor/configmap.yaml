@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: truckmoov-doc-extractor-config
+data:
+  HTTP_PORT: "3006"
+  METRICS_PORT: "9091"
+  LOG_LEVEL: "INFO"
+  ALLOWED_CALLERS: "auth"
+  # The root filesystem is read-only; anything Paddle caches goes to /tmp.
+  XDG_CACHE_HOME: /tmp/.cache
+  MPLCONFIGDIR: /tmp/matplotlib
