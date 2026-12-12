@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        truckmoov.com/nats-config-revision: realtime-vehicle-jobs-v1
+        truckmoov.com/nats-config-revision: auth-payment-event-v1
       labels:
         app: nats
     spec:

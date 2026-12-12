@@ -25,6 +25,7 @@ SELECT pg_temp.tm_own(:'auth_user', t) FROM unnest(ARRAY[
   'bundle_allocations', 'bundle_carriers', 'bundle_catalog',
   'bundle_transactions', 'communication_rates', 'device_mapping_files',
   'device_setup_requests', 'device_setup_stock_reviews', 'device_stock_waitlist',
+  'fleet_sync_retries',
   'installation_checklist_ticks',
   'installation_device_assignments', 'installation_evidence',
   'installation_offer_rejections', 'installation_order_number_seq',
@@ -53,6 +54,8 @@ SELECT pg_temp.tm_own(:'auth_user', t) FROM unnest(ARRAY[
 SELECT pg_temp.tm_own(:'fleet_user', c.relname)
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+  -- fleet_sync_retries is auth's retry queue for syncs to fleet, despite the name.
+  AND c.relname <> 'fleet_sync_retries'
   AND (c.relname LIKE 'fleet\_%' OR c.relname IN (
     'mikro_migrations_fleet', 'driver_groups', 'driver_group_drivers',
     'driver_licence_reminders', 'violation_rules', 'violations', 'violation_streaks'
