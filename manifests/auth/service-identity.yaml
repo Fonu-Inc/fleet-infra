@@ -27,6 +27,10 @@ spec:
                   expirationSeconds: 3600
                   path: notification/token
               - serviceAccountToken:
+                  audience: tracking
+                  expirationSeconds: 3600
+                  path: tracking/token
+              - serviceAccountToken:
                   audience: doc-extractor
                   expirationSeconds: 3600
                   path: doc-extractor/token

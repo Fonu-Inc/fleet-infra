@@ -144,7 +144,8 @@ kind: NetworkPolicy
 metadata:
   name: tracking-service-ingress
 spec:
-  # fleet reads vehicle positions for reports; Traccar forwards every position.
+  # fleet reads vehicle positions for reports; Traccar forwards every position;
+  # auth reads and acts on the device gate and quarantine.
   podSelector:
     matchLabels:
       app.kubernetes.io/name: tracking-service
@@ -158,6 +159,9 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-service
         - podSelector:
             matchLabels:
               app: traccar
