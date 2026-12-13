@@ -42,6 +42,19 @@ OBJECT_STORAGE_PREFIX=dev/
 - Public-media uploads should be written with `public-read` ACL or an equivalent bucket policy. Stable URLs alone do not make a private object readable.
 - Do not share raw object keys between services without a defined contract.
 
+## Identity document encryption
+
+The auth service encrypts ID and KYC files (`auth/onboarding-applications/`, `auth/kyc/`, `system/kyc/`) with AES-256-GCM before writing them. The bucket holds ciphertext only; the API decrypts and serves them through short-lived signed links.
+
+```env
+DOCUMENT_ENCRYPTION_KEYS=k1:<base64 32-byte key>
+```
+
+- One value per environment, held in Doppler, never in this repo.
+- Generate a key with `openssl rand -base64 32`.
+- Comma-separated `id:key` pairs; the first encrypts, all decrypt. To rotate, put the new key first and keep the old one until the auth service logs `document_encryption_backfill ... sealed=0`.
+- The auth service refuses to start in production without it.
+
 ## Environment layout
 
 - Dev: separate Wasabi bucket or a strict `dev/` prefix.
