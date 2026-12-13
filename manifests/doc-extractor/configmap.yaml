@@ -7,6 +7,6 @@ data:
   METRICS_PORT: "9091"
   LOG_LEVEL: "INFO"
   ALLOWED_CALLERS: "auth"
-  # The root filesystem is read-only; anything Paddle caches goes to /tmp.
+  # The root filesystem is read-only; anything the OCR libraries cache goes to /tmp.
   XDG_CACHE_HOME: /tmp/.cache
   MPLCONFIGDIR: /tmp/matplotlib
