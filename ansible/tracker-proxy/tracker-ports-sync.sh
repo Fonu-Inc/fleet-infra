@@ -24,6 +24,7 @@ svc_ip() { kubectl -n "$NAMESPACE" get svc "$1" -o jsonpath='{.spec.clusterIP}';
 auth_ip=$(svc_ip "$AUTH_SERVICE")
 traccar_ip=$(svc_ip "$TRACCAR_SERVICE")
 [[ $auth_ip =~ ^[0-9.]+$ && $traccar_ip =~ ^[0-9.]+$ ]] || { log "service addresses not found"; exit 1; }
+[[ ${TRACKER_PROXY_TOKEN:-} =~ ^[A-Za-z0-9._~+/=-]{32,}$ ]] || { log "TRACKER_PROXY_TOKEN missing or malformed"; exit 1; }
 
 token=$(kubectl -n "$NAMESPACE" create token "$SERVICE_ACCOUNT" --audience auth --duration 10m)
 printf 'x-service-token: %s\n' "$token" > "$work/header"
@@ -42,9 +43,20 @@ done
 {
   echo "# Written by tracker-ports-sync every few minutes. Do not edit."
   echo "limit_conn_zone \$binary_remote_addr zone=tracker_per_ip:10m;"
+  echo "js_path /etc/nginx/njs/;"
+  echo "js_import tracker_proxy.js;"
+  echo "js_var \$tracker_imei;"
+  echo "js_var \$tracker_auth_url http://$auth_ip:$AUTH_PORT/auth/internal/tracker-ports/connections;"
+  echo "js_var \$tracker_proxy_token $TRACKER_PROXY_TOKEN;"
+  echo "js_fetch_timeout 5s;"
+  echo "log_format tracker_proxy '\$time_iso8601 \$server_port \$remote_addr imei=\$tracker_imei \$status \$session_time';"
   echo "upstream traccar_gt06 { server $traccar_ip:$TRACCAR_PORT; }"
   echo "server {"
   for p in "${ports[@]}"; do echo "    listen $p;"; done
+  echo "    preread_timeout 5s;"
+  echo "    js_preread tracker_proxy.preread;"
+  echo "    js_filter tracker_proxy.report;"
+  echo "    access_log /var/log/nginx/tracker-proxy.log tracker_proxy;"
   echo "    proxy_pass traccar_gt06;"
   echo "    proxy_connect_timeout ${CONNECT_TIMEOUT};"
   echo "    proxy_timeout ${IDLE_TIMEOUT};"
@@ -55,9 +67,9 @@ done
 
 if ! cmp -s "$work/tracker-ports.conf" "$CONF"; then
   [[ -f $CONF ]] && cp -p "$CONF" "$work/previous.conf"
-  install -m 0644 "$work/tracker-ports.conf" "$CONF"
+  install -m 0600 "$work/tracker-ports.conf" "$CONF"
   if ! nginx -t -q; then
-    if [[ -f $work/previous.conf ]]; then install -m 0644 "$work/previous.conf" "$CONF"; else rm -f "$CONF"; fi
+    if [[ -f $work/previous.conf ]]; then install -m 0600 "$work/previous.conf" "$CONF"; else rm -f "$CONF"; fi
     log "nginx -t failed; kept the previous config"
     exit 1
   fi

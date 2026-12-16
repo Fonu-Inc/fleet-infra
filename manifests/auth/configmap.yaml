@@ -28,5 +28,7 @@ data:
   # Installers get the rotating enrolment port and the device check moves trackers to a pool port.
   # Turn on only after the host proxy is live (docs/dev-traccar-gt06.md, "Tracker port proxy").
   TRACKER_PROXY_ENABLED: "false"
+  # TRACKER_PROXY_TOKEN (checks the proxy's connection reports) is a secret: Doppler stg_auth, reaching the pod
+  # through truckmoov-auth-secrets (envFrom). The host proxy gets the same value (ansible/tracker-proxy.yml).
   DB_POOL_MAX: "16"
   DB_POOL_ACQUIRE_TIMEOUT_MS: "8000"

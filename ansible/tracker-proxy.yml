@@ -3,6 +3,14 @@
 # proxy" in docs/dev-traccar-gt06.md. Included from server.yml when
 # tracker_proxy=true, or run alone with tracker-proxy-site.yml.
 
+- name: The proxy token is passed in (the TRACKER_PROXY_TOKEN of Doppler stg_auth)
+  ansible.builtin.assert:
+    that: tracker_proxy_token is match('^[A-Za-z0-9._~+/=-]{32,}$')
+    fail_msg: export TRACKER_PROXY_TOKEN (same value as auth's, Doppler stg_auth) before running
+    quiet: true
+  vars:
+    tracker_proxy_token: "{{ lookup('env', 'TRACKER_PROXY_TOKEN') }}"
+
 - name: The host nginx is installed
   ansible.builtin.command: nginx -V
   register: tracker_proxy_nginx
@@ -12,6 +20,26 @@
   ansible.builtin.apt:
     name: libnginx-mod-stream
   when: "'--with-stream=dynamic' in tracker_proxy_nginx.stderr"
+
+- name: njs stream module for a distro nginx (enabled through modules-enabled)
+  ansible.builtin.apt:
+    name: libnginx-mod-stream-js
+  when: "'--with-stream=dynamic' in tracker_proxy_nginx.stderr"
+
+- name: njs module for an nginx.org nginx
+  ansible.builtin.apt:
+    name: nginx-module-njs
+  when: "'--with-stream=dynamic' not in tracker_proxy_nginx.stderr"
+
+- name: Load the njs stream module (nginx.org nginx)
+  ansible.builtin.blockinfile:
+    path: /etc/nginx/nginx.conf
+    marker: "# {mark} tracker-proxy njs (managed by ansible)"
+    block: load_module modules/ngx_stream_js_module.so;
+    insertbefore: BOF
+    backup: true
+  register: tracker_proxy_njs_load
+  when: "'--with-stream=dynamic' not in tracker_proxy_nginx.stderr"
 
 - name: Tools the sync script uses
   ansible.builtin.apt:
@@ -36,6 +64,7 @@
     mode: "{{ item.mode }}"
   loop:
     - { path: /etc/nginx/stream.d, mode: "0755" }
+    - { path: /etc/nginx/njs, mode: "0755" }
     - { path: /etc/truckmoov, mode: "0700" }
 
 - name: Sync settings (root only)
@@ -45,6 +74,9 @@
     owner: root
     group: root
     mode: "0600"
+  diff: false
+  vars:
+    tracker_proxy_token: "{{ lookup('env', 'TRACKER_PROXY_TOKEN') }}"
 
 - name: Sync script
   ansible.builtin.copy:
@@ -53,6 +85,13 @@
     owner: root
     group: root
     mode: "0750"
+
+- name: Connection reporter (reads the IMEI from each tracker's login packet)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/tracker-proxy/tracker_proxy.js"
+    dest: /etc/nginx/njs/tracker_proxy.js
+    mode: "0644"
+  register: tracker_proxy_njs_script
 
 - name: Stream block that loads the rendered tracker listeners
   ansible.builtin.blockinfile:
@@ -70,11 +109,11 @@
   ansible.builtin.command: nginx -t
   changed_when: false
 
-- name: Reload nginx for the stream block (existing connections are kept)
+- name: Reload nginx for the stream block, module or script (existing connections are kept)
   ansible.builtin.service:
     name: nginx
     state: reloaded
-  when: tracker_proxy_stream_block.changed
+  when: tracker_proxy_stream_block.changed or tracker_proxy_njs_script.changed or (tracker_proxy_njs_load.changed | default(false))
 
 - name: Sync service and timer
   ansible.builtin.copy:

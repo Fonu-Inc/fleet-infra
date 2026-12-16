@@ -99,6 +99,15 @@ How it fits together:
   a change (a reload keeps open tracker connections), and keeps ufw INPUT rules
   (comment `truckmoov tracker-proxy`) open for exactly those ports. nginx
   terminates the connection, so these are INPUT rules, not `route` rules.
+- Connection reports: an njs script (`/etc/nginx/njs/tracker_proxy.js`, from
+  `ansible/tracker-proxy/tracker_proxy.js`) reads the IMEI from each tracker's
+  GT06 login packet in the preread phase (bytes are forwarded unchanged; only
+  the first packet is waited for, at most 5 s) and, once proxying, posts
+  `{imei, port, at}` to `POST /auth/internal/tracker-ports/connections` with the
+  `X-Tracker-Proxy-Token` header. That report is what proves a tracker moved to
+  its pool port. A failed report is only logged (nginx error log,
+  `tracker-proxy: report`). Each session is also logged at close in
+  `/var/log/nginx/tracker-proxy.log` as `<time> <port> <source> imei=<imei> ...`.
 
 Choices:
 
@@ -115,9 +124,13 @@ Choices:
   same mechanism every internal route uses. The script runs as root with
   `/etc/kubernetes/admin.conf` and mints a 10-minute token for the
   `tracker-proxy` service account (`kubectl create token --audience auth`).
-  There is no static key to leak; `/etc/truckmoov/tracker-proxy.env` (0600,
-  root) holds only names, ports and limits. Kong blocks `/auth/internal`, so
-  the script calls the `auth-service` ClusterIP directly.
+  The sync itself needs no static key; `/etc/truckmoov/tracker-proxy.env` (0600,
+  root) holds names, ports, limits and the proxy token. Kong blocks
+  `/auth/internal`, so the script and nginx call the `auth-service` ClusterIP
+  directly. nginx cannot mint service-account tokens, so its connection reports
+  carry a shared `TRACKER_PROXY_TOKEN` instead: Doppler `stg_auth` for auth,
+  exported before the playbook runs for the host. The rendered
+  `tracker-ports.conf` holds it too, so it is written 0600.
 - **Source address:** Traccar sees the node, not the tracker, for proxied
   connections. Traccar's device listeners do not accept the PROXY protocol (no
   such option in its configuration reference, no HAProxy decoder in its
@@ -139,11 +152,13 @@ Nothing changes for trackers until step 4; 5023 stays open until step 7.
 2. If the Contabo firewall filters inbound traffic, allow TCP 5100-5131 there.
 3. On the server as root, from a checkout of this repo at `main`:
    ```sh
+    export TRACKER_PROXY_TOKEN=...   # auth's value from Doppler stg_auth
    ansible-playbook -i localhost, ansible/tracker-proxy-site.yml
    systemctl start tracker-ports-sync.service
    journalctl -u tracker-ports-sync -n 20 --no-pager
    cat /etc/nginx/stream.d/tracker-ports.conf
    ss -ltnp | grep nginx              # the pool and enrolment ports only
+   tail /var/log/nginx/tracker-proxy.log   # port, source and IMEI per closed session
    ufw status | grep 'tracker-proxy'  # the same ports
    ```
    From outside the server: `nc -vz 194.5.152.212 5100` connects, a range
