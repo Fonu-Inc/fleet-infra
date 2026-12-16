@@ -12,4 +12,5 @@ data:
   # Must stay below terminationGracePeriodSeconds, or the pod is killed while
   # clients are still being told to reconnect.
   REALTIME_DRAIN_SECONDS: "10"
+  LIVE_TRACKING_FRAME_INTERVAL_MS: "500"
   SENTRY_ENVIRONMENT: production
