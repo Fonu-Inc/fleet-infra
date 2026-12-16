@@ -30,5 +30,11 @@ data:
   TRACKER_PROXY_ENABLED: "false"
   # TRACKER_PROXY_TOKEN (checks the proxy's connection reports) is a secret: Doppler stg_auth, reaching the pod
   # through truckmoov-auth-secrets (envFrom). The host proxy gets the same value (ansible/tracker-proxy.yml).
+  TRACKER_CARRIER_CHECK: "enforce"
+  TRACKER_ALLOWED_MCC: "621"
+  TRACKER_ALLOWED_MNC: "30"
+  TRACKER_APN: "web.gprs.mtnnigeria.net"
+  TRACKER_ALLOWED_APNS: "web.gprs.mtnnigeria.net"
+  TRACKER_ICCID_PREFIX: "8923401"
   DB_POOL_MAX: "16"
   DB_POOL_ACQUIRE_TIMEOUT_MS: "8000"
