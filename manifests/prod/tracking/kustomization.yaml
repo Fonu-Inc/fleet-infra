@@ -17,3 +17,11 @@ patches:
     - op: replace
       path: /spec/minReplicas
       value: 3
+- target:
+    kind: StatefulSet
+    name: tracking-cornering
+  # Off until this environment's tracking image carries the cornering worker.
+  patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 0

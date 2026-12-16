@@ -1,0 +1,105 @@
+# Harsh-cornering worker. Every pod reads every location event through its own durable and keeps
+# the vehicles that hash to its ordinal, so a vehicle's fixes always meet in one pod. Scale by
+# changing replicas and CORNERING_PARTITIONS together. Dark: replicas 0 until fleet's
+# VALHALLA_CORNERING_ENABLED is on and valhalla-tracking is up.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: tracking-cornering
+  annotations:
+    secrets.doppler.com/reload: "true"
+    reloader.stakater.com/auto: "true"
+  labels:
+    app.kubernetes.io/name: tracking-cornering
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 1
+  serviceName: tracking-cornering
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tracking-cornering
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tracking-cornering
+        app.kubernetes.io/component: backend
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull-secret
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 15
+      containers:
+        - name: tracking-cornering
+          image: ghcr.io/fonu-inc/truckmoov-tracking
+          imagePullPolicy: IfNotPresent
+          command: ["/cornering"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - containerPort: 3005
+              name: http
+          envFrom:
+            - configMapRef:
+                name: truckmoov-tracking-cornering-config
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NATS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-tracking-secrets
+                  key: NATS_PASSWORD
+            - name: EVENT_SIGNING_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: truckmoov-tracking-secrets
+                  key: EVENT_SIGNING_SECRET
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 500m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tracking-cornering
+  labels:
+    app.kubernetes.io/name: tracking-cornering
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: tracking-cornering
+  ports:
+    - name: http
+      port: 3005
+      targetPort: http

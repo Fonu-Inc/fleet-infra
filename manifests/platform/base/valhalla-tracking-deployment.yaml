@@ -1,0 +1,150 @@
+# Map-matching for the cornering worker, kept apart from valhalla so turn bursts never slow
+# dispatch routing. Each pod builds its own tiles on a per-pod volume, so a new pod takes a
+# tile build to become ready; the worker drops turns rather than queue while it scales.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valhalla-tracking
+  labels:
+    app: valhalla-tracking
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: valhalla-tracking
+  template:
+    metadata:
+      labels:
+        app: valhalla-tracking
+    spec:
+      initContainers:
+        - name: nigeria-extract-init
+          image: curlimages/curl:8.7.1@sha256:25d29daeb9b14b89e2fa8cc17c70e4b188bca1466086907c2d9a4b56b59d8e21
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsUser: 0
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              cd /custom_files
+              pbf=nigeria-latest.osm.pbf
+              [ -f "$pbf" ] && exit 0
+              curl -fsSL -R --connect-timeout 30 --max-time 3600 -o "$pbf.download" "https://download.geofabrik.de/africa/$pbf"
+              mv "$pbf.download" "$pbf"
+          volumeMounts:
+            - name: valhalla-data
+              mountPath: /custom_files
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: valhalla-tracking
+      containers:
+        - name: valhalla
+          image: ghcr.io/valhalla/valhalla-scripted:3.8.3@sha256:24ef7955899dececb94e26c6dfb89d64fabfae875f980432694b0261eb6c251b
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: serve_tiles
+              value: "True"
+            - name: use_tiles_ignore_pbf
+              value: "False"
+            - name: tileset_name
+              value: nigeria-latest
+          ports:
+            - containerPort: 8002
+          startupProbe:
+            httpGet:
+              path: /status
+              port: 8002
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 360
+          readinessProbe:
+            httpGet:
+              path: /status
+              port: 8002
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /status
+              port: 8002
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          volumeMounts:
+            - name: valhalla-data
+              mountPath: /custom_files
+          resources:
+            requests:
+              memory: 4Gi
+              cpu: "1"
+            limits:
+              # The tile build, not serving, sets this.
+              memory: 16Gi
+              cpu: "4"
+      volumes:
+        - name: valhalla-data
+          ephemeral:
+            volumeClaimTemplate:
+              spec:
+                accessModes:
+                  - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 20Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: valhalla-tracking
+spec:
+  selector:
+    app: valhalla-tracking
+  ports:
+    - protocol: TCP
+      port: 8002
+      targetPort: 8002
+  type: ClusterIP
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: valhalla-tracking
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: valhalla-tracking
+  minReplicas: 1
+  maxReplicas: 6
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 900
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 300
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 120

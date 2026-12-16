@@ -10,6 +10,14 @@ resources:
 - redis-ha.yaml
 - pdbs.yaml
 patches:
+- target:
+    kind: Deployment
+    name: valhalla-tracking
+  # Off until the cornering worker runs in this environment.
+  patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 0
 - path: managed-databases.yaml
 - path: delete-single-node-storage.yaml
 - path: kong.yaml

@@ -95,6 +95,7 @@ resources:
   - valhalla-pvc.yaml
   - valhalla-deployment.yaml
   - valhalla-service.yaml
+  - valhalla-tracking-deployment.yaml
   - valhalla-refresh-rbac.yaml
   - valhalla-refresh-cronjob.yaml
   - maps-pvc.yaml

@@ -14,3 +14,10 @@ patches:
     - op: replace
       path: /spec/minReplicas
       value: 1
+- target:
+    kind: ConfigMap
+    name: truckmoov-fleet-config
+  patch: |-
+    - op: replace
+      path: /data/VALHALLA_CORNERING_ENABLED
+      value: "false"
