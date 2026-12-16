@@ -1,0 +1,8 @@
+[Unit]
+Description=Sync the tracker proxy ports from the platform into nginx and ufw
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/tracker-ports-sync

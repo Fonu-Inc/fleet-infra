@@ -212,6 +212,7 @@
   changed_when: "'Skipping' not in ufw_gt06_rules.stdout"
   when:
     - cilium_dev_portmap | default(false) | bool
+    - not (tracker_proxy_close_direct_port | default(false) | bool)
     - "'Status: active' in ufw_status.stdout"
 
 - name: Shared cluster steps
@@ -388,3 +389,7 @@
     argocd_apps.stdout_lines | reject('search', ' Synced Healthy$') | list | length == 0
   retries: 90
   delay: 20
+
+- name: Tracker port proxy in the host nginx (off by default)
+  ansible.builtin.include_tasks: tracker-proxy.yml
+  when: tracker_proxy | default(false) | bool

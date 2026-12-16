@@ -48,6 +48,7 @@ SELECT pg_temp.tm_own(:'auth_user', t) FROM unnest(ARRAY[
   'tenant_mail_sync_state', 'tenant_mail_threads', 'tenant_permission_removals',
   'tenant_storage_usage',
   'tenant_terminations', 'tenant_usage_allowance', 'tenant_wallets',
+  'tracker_pool_assignments', 'tracker_port_settings',
   'wallet_ledger_entries', 'wallet_top_ups'
 ]) AS t;
 

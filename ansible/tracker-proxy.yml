@@ -1,0 +1,99 @@
+# Host nginx in front of Traccar's GT06 listener: only the active tracker ports
+# listen, kept in sync with the platform every 5 minutes. See "Tracker port
+# proxy" in docs/dev-traccar-gt06.md. Included from server.yml when
+# tracker_proxy=true, or run alone with tracker-proxy-site.yml.
+
+- name: The host nginx is installed
+  ansible.builtin.command: nginx -V
+  register: tracker_proxy_nginx
+  changed_when: false
+
+- name: Stream module for a distro nginx that builds it as a module
+  ansible.builtin.apt:
+    name: libnginx-mod-stream
+  when: "'--with-stream=dynamic' in tracker_proxy_nginx.stderr"
+
+- name: Tools the sync script uses
+  ansible.builtin.apt:
+    name: [jq, curl]
+
+- name: Read nginx.conf
+  ansible.builtin.slurp:
+    src: /etc/nginx/nginx.conf
+  register: tracker_proxy_nginx_conf
+
+- name: Stop if nginx.conf already has a stream block of its own
+  ansible.builtin.assert:
+    that: >-
+      'tracker-proxy stream' in (tracker_proxy_nginx_conf.content | b64decode)
+      or (tracker_proxy_nginx_conf.content | b64decode) is not search('(?m)^\s*stream\s*\{')
+    fail_msg: /etc/nginx/nginx.conf already has a stream block; add "include /etc/nginx/stream.d/*.conf;" to it by hand instead.
+
+- name: Config directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/nginx/stream.d, mode: "0755" }
+    - { path: /etc/truckmoov, mode: "0700" }
+
+- name: Sync settings (root only)
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/tracker-proxy/tracker-proxy.env.j2"
+    dest: /etc/truckmoov/tracker-proxy.env
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Sync script
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/tracker-proxy/tracker-ports-sync.sh"
+    dest: /usr/local/sbin/tracker-ports-sync
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Stream block that loads the rendered tracker listeners
+  ansible.builtin.blockinfile:
+    path: /etc/nginx/nginx.conf
+    marker: "# {mark} tracker-proxy stream (managed by ansible)"
+    block: |
+      stream {
+          include /etc/nginx/stream.d/*.conf;
+      }
+    insertafter: EOF
+    backup: true
+  register: tracker_proxy_stream_block
+
+- name: Check the nginx config
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Reload nginx for the stream block (existing connections are kept)
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+  when: tracker_proxy_stream_block.changed
+
+- name: Sync service and timer
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/tracker-proxy/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [tracker-ports-sync.service, tracker-ports-sync.timer]
+
+- name: Run the sync every 5 minutes
+  ansible.builtin.systemd_service:
+    name: tracker-ports-sync.timer
+    state: started
+    enabled: true
+    daemon_reload: true
+
+# Off by default so nothing breaks before cut-over: trackers fitted on 5023 must
+# be moved to a pool port first (docs/dev-traccar-gt06.md).
+- name: Close the direct GT06 port 5023 (cut-over only)
+  ansible.builtin.command: ufw route delete allow proto tcp from any to any port 5023
+  register: tracker_proxy_close_5023
+  changed_when: "'non-existent' not in tracker_proxy_close_5023.stdout"
+  when: tracker_proxy_close_direct_port | default(false) | bool

@@ -1,0 +1,11 @@
+# Applies only the tracker port proxy to a running server, without the bootstrap:
+#   ansible-playbook -i localhost, ansible/tracker-proxy-site.yml
+# Add -e tracker_proxy_close_direct_port=true at cut-over (docs/dev-traccar-gt06.md).
+- name: Tracker port proxy
+  hosts: all
+  become: true
+  vars:
+    ansible_connection: "{{ 'local' if inventory_hostname in ['localhost', '127.0.0.1'] else 'ssh' }}"
+  tasks:
+    - name: Tracker port proxy
+      ansible.builtin.include_tasks: tracker-proxy.yml

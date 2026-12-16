@@ -1,0 +1,25 @@
+# The host nginx in front of Traccar's GT06 listener (ansible/tracker-proxy.yml).
+# It reaches Traccar through this ClusterIP, never a NodePort, so nothing new is
+# published on the node's public address. Its sync script mints a short-lived
+# token for the service account below to read the active ports from auth.
+apiVersion: v1
+kind: Service
+metadata:
+  name: traccar-gt06
+  namespace: truckmoov
+spec:
+  type: ClusterIP
+  selector:
+    app: traccar
+  ports:
+    - name: gps-gt06
+      port: 5023
+      targetPort: 5023
+      protocol: TCP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tracker-proxy
+  namespace: truckmoov
+automountServiceAccountToken: false

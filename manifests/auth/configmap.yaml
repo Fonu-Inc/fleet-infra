@@ -25,5 +25,8 @@ data:
   ONBOARDING_RATE_LIMIT_BURST: "10000"
   # Dev/stg only: lets platform admins publish a test first-telemetry event for an IMEI. Remove for production.
   TEST_TELEMETRY_ENABLED: "true"
+  # Installers get the rotating enrolment port and the device check moves trackers to a pool port.
+  # Turn on only after the host proxy is live (docs/dev-traccar-gt06.md, "Tracker port proxy").
+  TRACKER_PROXY_ENABLED: "false"
   DB_POOL_MAX: "16"
   DB_POOL_ACQUIRE_TIMEOUT_MS: "8000"
