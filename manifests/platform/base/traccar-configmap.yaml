@@ -22,6 +22,15 @@ data:
       <entry key='forward.header'>X-Api-Key: ${GPS_API_KEY}</entry>
       <entry key='forward.retry.enable'>true</entry>
 
+      <!-- A tracker without a GPS lock reports 0,0; Traccar would add the hop from there to
+           the first real fix to totalDistance (one GT06 gained 824 km that way). Drop those,
+           and any hop faster than 108 knots (200 km/h), the GPS-jump limit the tracking
+           service uses. Invalid fixes are kept on purpose: before the first lock they are
+           the only sign that a newly fitted device is connected. -->
+      <entry key='filter.enable'>true</entry>
+      <entry key='filter.zero'>true</entry>
+      <entry key='filter.maxSpeed'>108</entry>
+
       <!-- Empty type leaves broadcast off (single replica); prod sets redis so replicas share device state. -->
       <entry key='broadcast.type'>${TRACCAR_BROADCAST_TYPE}</entry>
       <entry key='broadcast.address'>${TRACCAR_BROADCAST_ADDRESS}</entry>
