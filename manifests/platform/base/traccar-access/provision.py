@@ -1,10 +1,10 @@
 """Gives fleet its own Traccar user, so fleet never holds the admin login.
 
 A Traccar user reaches only the devices linked to it. Fleet creates, looks up
-and deletes devices and reads trip reports, all of which a plain user may do
-for its own devices. Devices created before this user existed belong to the
-admin, so each is linked here; devices fleet creates afterwards are linked to
-it by Traccar automatically.
+and deletes devices, reads trip reports and sends setup commands, all of which
+a plain user may do for its own devices. Devices created before this user
+existed belong to the admin, so each is linked here; devices fleet creates
+afterwards are linked to it by Traccar automatically.
 
 TRACCAR_ACCESS_MODE=report prints what would change; enforce changes it.
 """
@@ -27,7 +27,7 @@ FLEET_USER_RIGHTS = {
     "administrator": False,
     "readonly": False,
     "deviceReadonly": False,
-    "limitCommands": True,
+    "limitCommands": False,
     "disableReports": False,
     "deviceLimit": -1,
     "userLimit": 0,
