@@ -95,6 +95,8 @@ SELECT pg_temp.tm_grant('SELECT, UPDATE', 'fleet_device_setup_requests', :'auth_
 SELECT pg_temp.tm_grant('SELECT', 'plan_entitlements', :'fleet_user');
 SELECT pg_temp.tm_grant('SELECT', 'system_subscription_plans', :'fleet_user');
 SELECT pg_temp.tm_grant('SELECT', 'system_tenant_onboardings', :'fleet_user');
+-- New vehicles in an owner-operator organisation are owned by its owner operator.
+SELECT pg_temp.tm_grant('SELECT (id, tenant_id, role_id, created_at)', 'auth_users', :'fleet_user');
 
 -- Tenant requests match a model against inventory, persist the review, and
 -- check whether an active stock offer should block a direct status transition.
