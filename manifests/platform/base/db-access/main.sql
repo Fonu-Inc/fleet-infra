@@ -97,6 +97,9 @@ SELECT pg_temp.tm_grant('SELECT', 'system_subscription_plans', :'fleet_user');
 SELECT pg_temp.tm_grant('SELECT', 'system_tenant_onboardings', :'fleet_user');
 -- New vehicles in an owner-operator organisation are owned by its owner operator.
 SELECT pg_temp.tm_grant('SELECT (id, tenant_id, role_id, created_at)', 'auth_users', :'fleet_user');
+-- Filed vehicle papers' expiry dates become compliance documents (fleet migration 20261231172000).
+SELECT pg_temp.tm_grant('SELECT (id, application_id, tenant_id, registration_number, document_type, licence_expiry, outcome, created_at)', 'onboarding_vehicle_checks', :'fleet_user');
+SELECT pg_temp.tm_grant('SELECT (id, tenant_id)', 'onboarding_applications', :'fleet_user');
 
 -- Tenant requests match a model against inventory, persist the review, and
 -- check whether an active stock offer should block a direct status transition.
