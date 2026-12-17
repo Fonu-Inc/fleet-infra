@@ -11,7 +11,7 @@ components:
 - ../components/pod-security
 images:
 - name: ghcr.io/fonu-inc/truckmoov-realtime
-  newTag: sha-b9f9429d51df1a782e99be440000ffe0962445a6
+  newTag: sha-2816bbbcf95f7566f7b64c5f9da2e309fb5998a2
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
 patches:
