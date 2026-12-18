@@ -21,6 +21,9 @@ spec:
           # Timescale-enabled Postgres 16 — backs the device telemetry time-series
           # (signal/battery/fuel/engine history + 24h aggregates).
           image: timescale/timescaledb:2.17.2-pg16@sha256:4e459e217f00cbb09920c34d245501e63427e6767a495de57ce76823ff280f12
+          # The default 100 ran out under a 200-VU GPS load test: tracking alone holds
+          # up to 6/pod x 16 pods. Matches the 200 the tracking pool sizing assumes.
+          args: ["-c", "max_connections=200"]
           ports:
             - name: postgres
               containerPort: 5432
@@ -44,7 +47,7 @@ spec:
               cpu: "250m"
               memory: "512Mi"
             limits:
-              memory: "1Gi"
+              memory: "2Gi"
           volumeMounts:
             - name: timescaledb-data
               mountPath: /var/lib/postgresql/data
