@@ -6,6 +6,7 @@ resources:
 - doppler-dispatch-secret.yaml
 - doppler-ghcr-secret.yaml
 - tracker-proxy.yaml
+- loadtest-cleanup-job.yaml
 patches:
 - path: patch-labels.yaml
 - path: postgres-host-patch.yaml
@@ -22,3 +23,11 @@ configMapGenerator:
   namespace: truckmoov
   files:
   - truckmoov-traccar-device-logs.json=grafana/truckmoov-traccar-device-logs.json
+- name: loadtest-cleanup-sql
+  namespace: truckmoov
+  options:
+    disableNameSuffixHash: true
+  files:
+  - run.sh=loadtest-cleanup/run.sh
+  - fleet.sql=loadtest-cleanup/fleet.sql
+  - telemetry.sql=loadtest-cleanup/telemetry.sql
