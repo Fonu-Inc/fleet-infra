@@ -415,9 +415,6 @@ spec:
         - podSelector:
             matchLabels:
               app: db-access
-        - podSelector:
-            matchLabels:
-              app: loadtest-cleanup
       ports:
         - protocol: TCP
           port: 5432
