@@ -37,15 +37,15 @@ spec:
                   name: truckmoov-platform-secrets
                   key: ROUTE_SOLVER_AUTH_TOKEN
           readinessProbe:
-            exec:
-              command: ["/usr/local/bin/grpc_health_probe", "-addr=:50051"]
+            grpc:
+              port: 50051
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 6
           livenessProbe:
-            exec:
-              command: ["/usr/local/bin/grpc_health_probe", "-addr=:50051"]
+            grpc:
+              port: 50051
             initialDelaySeconds: 15
             periodSeconds: 20
             timeoutSeconds: 3
