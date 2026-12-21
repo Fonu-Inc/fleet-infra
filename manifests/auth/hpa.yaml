@@ -8,7 +8,7 @@ spec:
     kind: Deployment
     name: auth-service
   minReplicas: 3
-  maxReplicas: 12
+  maxReplicas: 4
   metrics:
     - type: Resource
       resource:
