@@ -13,7 +13,7 @@ spec:
   template:
     metadata:
       annotations:
-        truckmoov.com/nats-config-revision: notification-usage-v1
+        truckmoov.com/nats-config-revision: device-communicating-v1
       labels:
         app: nats
     spec:
