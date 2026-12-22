@@ -24,3 +24,6 @@ patches:
     - op: replace
       path: /data/VALHALLA_CORNERING_ENABLED
       value: "false"
+    - op: replace
+      path: /data/DB_POOL_MAX
+      value: "16"
