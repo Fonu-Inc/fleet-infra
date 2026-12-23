@@ -1,0 +1,114 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: maps-predraw
+spec:
+  # Nightly, so new and moved vehicles get their surroundings drawn, and an hour after the weekly
+  # map refresh, which starts an empty tile cache. Tiles already kept are skipped quickly.
+  schedule: "0 3 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app: maps-predraw
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: tiles-around-vehicles
+              image: postgres:16.15-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              command:
+                - sh
+                - -c
+                - |
+                  set -eu
+                  export PGPASSWORD="$POSTGRES_PASSWORD"
+                  psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+                    -v ON_ERROR_STOP=1 -v radius_km="$RADIUS_KM" -tA -F/ -f /config/predraw-tiles.sql > /tiles/list
+                  echo "$(wc -l < /tiles/list) tiles around vehicles"
+              env:
+                - name: RADIUS_KM
+                  value: "10"
+                - name: POSTGRES_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_HOST
+                - name: POSTGRES_PORT
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_PORT
+                - name: POSTGRES_DB
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_DB
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: FLEET_DB_ROLE_USER
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: FLEET_DB_ROLE_PASSWORD
+              volumeMounts:
+                - name: maps-config
+                  mountPath: /config
+                  readOnly: true
+                - name: tiles
+                  mountPath: /tiles
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          containers:
+            - name: draw
+              image: nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              command: ["sh", "/config/predraw.sh", "/tiles/list"]
+              volumeMounts:
+                - name: maps-config
+                  mountPath: /config
+                  readOnly: true
+                - name: tiles
+                  mountPath: /tiles
+                  readOnly: true
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+          volumes:
+            - name: maps-config
+              configMap:
+                name: maps-config
+            - name: tiles
+              emptyDir: {}

@@ -34,6 +34,9 @@ spec:
               app: traccar-history-cleanup
         - podSelector:
             matchLabels:
+              app: maps-predraw
+        - podSelector:
+            matchLabels:
               app: db-access
         - podSelector:
             matchLabels:

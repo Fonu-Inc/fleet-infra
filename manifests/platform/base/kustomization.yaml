@@ -66,6 +66,7 @@ configMapGenerator:
       - style-light.json=maps/style-light.json
       - nginx.conf=maps/nginx.conf
       - predraw.sh=maps/predraw.sh
+      - predraw-tiles.sql=maps/predraw-tiles.sql
 resources:
   - namespace.yaml
   - api-docs-portal-deployment.yaml
@@ -105,6 +106,7 @@ resources:
   - maps-service.yaml
   - maps-refresh-rbac.yaml
   - maps-refresh-cronjob.yaml
+  - maps-predraw-cronjob.yaml
   - traccar-configmap.yaml
   - traccar-pvc.yaml
   - traccar-db-init-job.yaml

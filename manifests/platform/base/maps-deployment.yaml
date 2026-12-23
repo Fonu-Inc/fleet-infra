@@ -230,29 +230,6 @@ spec:
               memory: 64Mi
             limits:
               memory: 256Mi
-        # Runs after every start, so a weekly map refresh is drawn again before most people ask.
-        - name: tile-predraw
-          image: nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
-          imagePullPolicy: IfNotPresent
-          command: ["sh", "-c", "sh /config/predraw.sh; exec sleep infinity"]
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-            seccompProfile:
-              type: RuntimeDefault
-          volumeMounts:
-            - name: maps-config
-              mountPath: /config
-              readOnly: true
-          resources:
-            requests:
-              cpu: 10m
-              memory: 16Mi
-            limits:
-              memory: 64Mi
       volumes:
         - name: maps-data
           persistentVolumeClaim:

@@ -231,6 +231,10 @@ spec:
         - podSelector:
             matchLabels:
               app: kong
+        # Pre-draws tiles every night.
+        - podSelector:
+            matchLabels:
+              app: maps-predraw
       ports:
         - protocol: TCP
           port: 8080
