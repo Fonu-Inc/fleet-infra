@@ -3,7 +3,7 @@ kind: NetworkPolicy
 metadata:
   name: appdb-ingress
 spec:
-  # Services are added here when they move over from Vancouver.
+  # The services that own data in it, and the jobs that look after it.
   podSelector:
     matchLabels:
       app: appdb
@@ -11,6 +11,33 @@ spec:
     - Ingress
   ingress:
     - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: auth-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: fleet-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: dispatch-service
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: notification-service
+        - podSelector:
+            matchLabels:
+              app: traccar
+        - podSelector:
+            matchLabels:
+              app: traccar-db-init
+        - podSelector:
+            matchLabels:
+              app: traccar-history-cleanup
+        - podSelector:
+            matchLabels:
+              app: db-access
+        - podSelector:
+            matchLabels:
+              app: grafana
         - podSelector:
             matchLabels:
               app: appdb-backup

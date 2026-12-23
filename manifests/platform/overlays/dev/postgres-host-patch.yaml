@@ -3,4 +3,4 @@ kind: Service
 metadata:
   name: postgres
 spec:
-  externalName: postgresql-209492-0.cloudclusters.net
+  externalName: appdb.truckmoov.svc.cluster.local
