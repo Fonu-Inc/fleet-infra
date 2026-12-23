@@ -43,4 +43,4 @@ To restore one database on a running server, stop the services that use it, `DRO
 kubectl -n truckmoov create job appdb-copy-1 --from=cronjob/appdb-copy
 ```
 
-Row counts differ if services are writing to Vancouver during the copy. Remove the job from the repo once the services have moved.
+Row counts differ if services are writing to Vancouver during the copy. Do not push to this repo while it runs: every sync starts `db-access`, which locks the same tables, and the copy then stops before changing anything. Remove the job from the repo once the services have moved.

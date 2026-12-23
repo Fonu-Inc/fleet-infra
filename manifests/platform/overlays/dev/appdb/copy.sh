@@ -60,7 +60,8 @@ SELECT 'rows ' || c.relname || ' ' || (xpath('/row/n/text()', query_to_xml(forma
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname <> 'mikro_migrations_console';
 SELECT 'object ' || c.relkind::text || ' ' || c.relname || ' owner=' || pg_get_userbyid(c.relowner) || ' acl=' ||
-  coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) FROM unnest(c.relacl) a), '')
+  coalesce((SELECT string_agg(a::text, ',' ORDER BY a::text) 
+  FROM unnest(coalesce(c.relacl, acldefault(CASE c.relkind WHEN 'S' THEN 's' ELSE 'r' END::"char", c.relowner))) a), '')
 FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'i')
   AND c.relname NOT LIKE 'mikro_migrations_console%';
 SELECT 'column ' || attrelid::regclass || '.' || attname || ' ' || format_type(atttypid, atttypmod) ||
