@@ -1,6 +1,6 @@
 # appdb (dev Postgres)
 
-Postgres 16 with PostGIS, running in the dev cluster (`manifests/platform/overlays/dev/appdb`). It holds `dev_truckmoov`, `traccar` and `iot_logger`. It uses the same logins and passwords as the Vancouver database, from `truckmoov-platform-secrets`; `postgres` has the same password as the admin login.
+Postgres 16 with PostGIS, running in the dev cluster (`manifests/platform/overlays/dev/appdb`). It holds `dev_truckmoov`, `traccar` and `iot_logger`. It uses the logins and passwords in `truckmoov-platform-secrets`; `postgres` has the same password as the admin login.
 
 There is one copy on one server: if the server is lost, everything since the last backup is lost.
 
@@ -35,12 +35,6 @@ kubectl -n truckmoov create job appdb-backup-manual --from=cronjob/appdb-backup
 
 To restore one database on a running server, stop the services that use it, `DROP DATABASE` it, and run only its `pg_restore`.
 
-## Copy from Vancouver
+## Move from Vancouver
 
-`appdb-copy` is suspended and never runs by itself. Each run replaces appdb's three databases with a fresh copy and compares tables, row counts, owners, permissions, constraints and sequences:
-
-```bash
-kubectl -n truckmoov create job appdb-copy-1 --from=cronjob/appdb-copy
-```
-
-Row counts differ if services are writing to Vancouver during the copy. Do not push to this repo while it runs: every sync starts `db-access`, which locks the same tables, and the copy then stops before changing anything. Remove the job from the repo once the services have moved.
+Dev moved here from `postgresql-209492-0.cloudclusters.net:10028` on 2026-12-23. That server is untouched until 2026-12-30. To go back, set `POSTGRES_HOST` and `POSTGRES_PORT` in Doppler config `stg` to those values; everything saved since the move is lost.

@@ -7,7 +7,6 @@ resources:
   - service.yaml
   - networkpolicy.yaml
   - backup-cronjob.yaml
-  - copy-cronjob.yaml
 configMapGenerator:
   - name: appdb-scripts
     options:
@@ -15,4 +14,3 @@ configMapGenerator:
     files:
       - backup.sh
       - upload.sh
-      - copy.sh

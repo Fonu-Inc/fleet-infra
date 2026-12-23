@@ -41,9 +41,6 @@ spec:
         - podSelector:
             matchLabels:
               app: appdb-backup
-        - podSelector:
-            matchLabels:
-              app: appdb-copy
       ports:
         - protocol: TCP
           port: 5432
