@@ -132,6 +132,16 @@ spec:
             limits:
               cpu: "2"
               memory: 3Gi
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            periodSeconds: 3
+            timeoutSeconds: 5
+          # Keeps serving while traffic moves to the other copies.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
           volumeMounts:
             - name: kong-config
               mountPath: /etc/kong
