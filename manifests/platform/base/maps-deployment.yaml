@@ -167,13 +167,6 @@ spec:
               port: 8081
             periodSeconds: 5
             failureThreshold: 24
-          readinessProbe:
-            httpGet:
-              path: /health
-              port: 8081
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /health
@@ -211,13 +204,11 @@ spec:
                 - ALL
             seccompProfile:
               type: RuntimeDefault
+          # Only the cache itself: a busy renderer must not take the kept tiles offline with it.
           readinessProbe:
-            httpGet:
-              path: /health
+            tcpSocket:
               port: 8080
             periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 3
           volumeMounts:
             - name: maps-data
               mountPath: /cache
