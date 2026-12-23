@@ -118,6 +118,12 @@ spec:
             - |
               set -eu
               mkdir -p /data/tile-cache && chown 101:101 /data/tile-cache
+              # Rebuilt whenever the map data is newer; swapped in whole, so nobody downloads half a file.
+              mkdir -p /data/files && basic=/data/files/nigeria-basic.pmtiles
+              if [ ! -f "$basic" ] || [ /data/data/nigeria.pmtiles -nt "$basic" ]; then
+                rm -f "$basic.new"
+                "$(ls /data/bin/pmtiles-* | tail -1)" extract /data/data/nigeria.pmtiles "$basic.new" --maxzoom=9 && mv "$basic.new" "$basic"
+              fi
               version=$({ cat /config/config.json /config/style-*.json; ls /data/.assets-*; stat -c '%s %Y' /data/data/nigeria.pmtiles; } | sha256sum | cut -c1-16)
               echo "map \$host \$map_version { default $version; }" > /version/version.conf
               echo "Map version $version"
@@ -134,7 +140,7 @@ spec:
               cpu: 10m
               memory: 16Mi
             limits:
-              memory: 64Mi
+              memory: 512Mi
       containers:
         - name: tileserver
           image: maptiler/tileserver-gl:v5.7.0@sha256:24d0364e1d40da0ae3fb3269f617c26e36a883ad4b7454e5c4064a8795bfc807
@@ -216,6 +222,9 @@ spec:
             - name: maps-data
               mountPath: /cache
               subPath: tile-cache
+            - name: maps-data
+              mountPath: /srv
+              readOnly: true
             - name: maps-config
               mountPath: /config
               readOnly: true

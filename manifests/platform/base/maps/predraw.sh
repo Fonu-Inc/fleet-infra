@@ -13,16 +13,22 @@ nigeria() {
     BEGIN { for (z = from; z <= to; z++) for (x = X(w, z); x <= X(e, z); x++) for (y = Y(n, z); y <= Y(s, z); y++) print z "/" x "/" y }'
 }
 
-# $1 theme, $2 size suffix
-each() { { nigeria 0 9; cat "$list"; nigeria 10 11; } | sed "s#^#$1/#; s#\$#$2.png#"; }
+# $1 path before the tile, $2 after it
+each() { { nigeria 0 9; cat "$list"; nigeria 10 11; } | sed "s#^#$1/#; s#\$#$2#"; }
 
 list=$1
-# Phones first; then the plain size the web uses on ordinary monitors.
-{ each dark @2x; each light @2x; each light ""; } | {
+# Phones first: the map data newer apps draw from (it stops at zoom 15), then pictures for older
+# ones. Last, the plain size the web uses on ordinary monitors.
+{
+  each data/protomaps .pbf | grep -v "/16/"
+  each styles/dark @2x.png
+  each styles/light @2x.png
+  each styles/light .png
+} | {
   drawn=0 kept=0 failed=0
   while read -r tile; do
     if [ "$(date +%s)" -ge "$stop" ]; then echo "out of time, the rest waits for the next run"; break; fi
-    if ! headers=$(wget -S -T 60 -O /dev/null "$base/styles/$tile" 2>&1); then
+    if ! headers=$(wget -S -T 60 -O /dev/null "$base/$tile" 2>&1); then
       failed=$((failed + 1)); sleep 1
     elif echo "$headers" | grep -q "X-Cache-Status: HIT"; then
       kept=$((kept + 1))
