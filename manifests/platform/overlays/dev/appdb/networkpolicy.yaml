@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: appdb-ingress
+spec:
+  # Services are added here when they move over from Vancouver.
+  podSelector:
+    matchLabels:
+      app: appdb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: appdb-backup
+        - podSelector:
+            matchLabels:
+              app: appdb-copy
+      ports:
+        - protocol: TCP
+          port: 5432

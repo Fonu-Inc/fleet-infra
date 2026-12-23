@@ -1,0 +1,103 @@
+# Never runs on its own. Start it with:
+#   kubectl -n truckmoov create job appdb-copy-1 --from=cronjob/appdb-copy
+# Remove it once the services have moved: it replaces appdb's data.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: appdb-copy
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: appdb-copy
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+              command: ["bash", "/scripts/copy.sh"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: SOURCE_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_HOST
+                - name: SOURCE_PORT
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_PORT
+                - name: SOURCE_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_USER
+                - name: SOURCE_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_PASSWORD
+                - name: AUTH_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: AUTH_DB_ROLE_PASSWORD
+                - name: FLEET_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: FLEET_DB_ROLE_PASSWORD
+                - name: DISPATCH_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: DISPATCH_DB_ROLE_PASSWORD
+                - name: NOTIFICATION_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: NOTIFICATION_DB_ROLE_PASSWORD
+                - name: TRACCAR_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: TRACCAR_DB_ROLE_PASSWORD
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 256Mi
+                limits:
+                  memory: 1Gi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+          volumes:
+            - name: scripts
+              configMap:
+                name: appdb-scripts
+            - name: work
+              emptyDir:
+                sizeLimit: 10Gi

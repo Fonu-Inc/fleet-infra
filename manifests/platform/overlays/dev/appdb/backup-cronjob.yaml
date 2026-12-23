@@ -1,0 +1,129 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: appdb-backup
+spec:
+  # Every database and login, encrypted, to Wasabi; kept for 14 days.
+  schedule: "0 1 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 21600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        metadata:
+          labels:
+            app: appdb-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: dump
+              image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+              command: ["bash", "/scripts/backup.sh"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: PGHOST
+                  value: appdb
+                - name: PGUSER
+                  value: postgres
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: POSTGRES_PASSWORD
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: upload
+              image: rclone/rclone:1.68.2@sha256:74c51b8817e5431bd6d7ed27cb2a50d8ee78d77f6807b72a41ef6f898845942b
+              command: ["sh", "/scripts/upload.sh"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: RCLONE_CONFIG
+                  value: /work/none.conf
+                - name: RCLONE_CONFIG_STORE_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_STORE_PROVIDER
+                  value: Wasabi
+                - name: RCLONE_CONFIG_STORE_NO_CHECK_BUCKET
+                  value: "true"
+                - name: RCLONE_CONFIG_STORE_REGION
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: OBJECT_STORAGE_REGION
+                - name: RCLONE_CONFIG_STORE_ENDPOINT
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: OBJECT_STORAGE_ENDPOINT
+                - name: RCLONE_CONFIG_STORE_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: OBJECT_STORAGE_ACCESS_KEY
+                - name: RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: OBJECT_STORAGE_SECRET_KEY
+                - name: BUCKET
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: OBJECT_STORAGE_BUCKET
+                - name: BACKUP_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: truckmoov-platform-secrets
+                      key: SECRET_ENCRYPTION_KEY
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+          volumes:
+            - name: scripts
+              configMap:
+                name: appdb-scripts
+            - name: work
+              emptyDir:
+                sizeLimit: 10Gi

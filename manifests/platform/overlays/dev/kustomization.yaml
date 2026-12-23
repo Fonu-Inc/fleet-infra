@@ -6,6 +6,7 @@ resources:
 - doppler-dispatch-secret.yaml
 - doppler-ghcr-secret.yaml
 - tracker-proxy.yaml
+- appdb
 patches:
 - path: patch-labels.yaml
 - path: postgres-host-patch.yaml
