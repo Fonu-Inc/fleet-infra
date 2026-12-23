@@ -3,9 +3,9 @@ kind: CronJob
 metadata:
   name: maps-predraw
 spec:
-  # Nightly, so new and moved vehicles get their surroundings drawn, and an hour after the weekly
-  # map refresh, which starts an empty tile cache. Tiles already kept are skipped quickly.
-  schedule: "0 3 * * *"
+  # Midnight to 05:30 in Lagos, so it never competes with people using the map, and an hour after
+  # the weekly map refresh, which starts an empty tile cache. Tiles already kept are skipped quickly.
+  schedule: "0 23 * * *"
   timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600
@@ -14,6 +14,8 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2
+      # Safety net, retries included; predraw.sh stops itself after MAX_SECONDS.
+      activeDeadlineSeconds: 21000
       template:
         metadata:
           labels:

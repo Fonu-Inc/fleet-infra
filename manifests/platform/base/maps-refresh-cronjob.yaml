@@ -4,8 +4,8 @@ metadata:
   name: maps-refresh
 spec:
   # Weekly map refresh: the restart makes the new pod's init container cut fresh tiles from the
-  # latest Protomaps build while the old pod keeps serving. An hour after Valhalla's refresh.
-  schedule: "0 2 * * 0"
+  # latest Protomaps build while the old pod keeps serving. An hour before the nightly pre-draw.
+  schedule: "0 22 * * 6"
   timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600

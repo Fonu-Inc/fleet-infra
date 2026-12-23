@@ -9,7 +9,7 @@ WITH places AS (
   SELECT z, (lon + 180) / 360 * 2 ^ z AS cx,
     (1 - ln(tan(radians(lat)) + 1 / cos(radians(lat))) / pi()) / 2 * 2 ^ z AS cy,
     :radius_km / (40075 * cos(radians(lat))) * 2 ^ z AS r
-  FROM places, generate_series(12, 16) AS z
+  FROM places, generate_series(10, 16) AS z
 )
 SELECT DISTINCT z, x, y
 FROM circles,

@@ -3,6 +3,7 @@
 # one, so the renderer stays free for real requests. $1 lists the tiles around vehicles.
 set -eu
 base=${MAPS_URL:-http://maps:8080}
+stop=$(($(date +%s) + ${MAX_SECONDS:-19800}))
 
 # minZoom maxZoom, over the whole Nigeria map
 nigeria() {
@@ -15,6 +16,7 @@ nigeria() {
 { nigeria 0 9; cat "$1"; nigeria 10 11; } | {
   drawn=0 kept=0 failed=0
   while read -r tile; do
+    if [ "$(date +%s)" -ge "$stop" ]; then echo "out of time, the rest waits for the next run"; break; fi
     for style in dark light; do
       if ! headers=$(wget -S -T 60 -O /dev/null "$base/styles/$style/$tile@2x.png" 2>&1); then
         failed=$((failed + 1)); sleep 1
