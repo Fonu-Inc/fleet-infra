@@ -130,7 +130,7 @@ spec:
               cpu: 100m
               memory: 1Gi
             limits:
-              cpu: 500m
+              cpu: "2"
               memory: 3Gi
           volumeMounts:
             - name: kong-config
