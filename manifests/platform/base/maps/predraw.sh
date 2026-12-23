@@ -13,19 +13,22 @@ nigeria() {
     BEGIN { for (z = from; z <= to; z++) for (x = X(w, z); x <= X(e, z); x++) for (y = Y(n, z); y <= Y(s, z); y++) print z "/" x "/" y }'
 }
 
-{ nigeria 0 9; cat "$1"; nigeria 10 11; } | {
+# $1 theme, $2 size suffix
+each() { { nigeria 0 9; cat "$list"; nigeria 10 11; } | sed "s#^#$1/#; s#\$#$2.png#"; }
+
+list=$1
+# Phones first; then the plain size the web uses on ordinary monitors.
+{ each dark @2x; each light @2x; each light ""; } | {
   drawn=0 kept=0 failed=0
   while read -r tile; do
     if [ "$(date +%s)" -ge "$stop" ]; then echo "out of time, the rest waits for the next run"; break; fi
-    for style in dark light; do
-      if ! headers=$(wget -S -T 60 -O /dev/null "$base/styles/$style/$tile@2x.png" 2>&1); then
-        failed=$((failed + 1)); sleep 1
-      elif echo "$headers" | grep -q "X-Cache-Status: HIT"; then
-        kept=$((kept + 1))
-      else
-        drawn=$((drawn + 1)); sleep "${PAUSE:-0.3}"
-      fi
-    done
+    if ! headers=$(wget -S -T 60 -O /dev/null "$base/styles/$tile" 2>&1); then
+      failed=$((failed + 1)); sleep 1
+    elif echo "$headers" | grep -q "X-Cache-Status: HIT"; then
+      kept=$((kept + 1))
+    else
+      drawn=$((drawn + 1)); sleep "${PAUSE:-0.3}"
+    fi
   done
   # Counts only: tile numbers in a log would show where vehicles are.
   echo "drawn $drawn, already kept $kept, failed $failed"
