@@ -64,6 +64,8 @@ configMapGenerator:
       - config.json=maps/config.json
       - style-dark.json=maps/style-dark.json
       - style-light.json=maps/style-light.json
+      - nginx.conf=maps/nginx.conf
+      - predraw.sh=maps/predraw.sh
 resources:
   - namespace.yaml
   - api-docs-portal-deployment.yaml

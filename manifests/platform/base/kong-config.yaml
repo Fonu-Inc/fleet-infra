@@ -178,8 +178,7 @@ data:
             paths: ["/grafana"]
             strip_path: false
             preserve_host: true
-      # Public basemap tiles for the web and mobile maps. tileserver-gl neither caches rendered
-      # tiles nor sets Cache-Control, so Kong does both; one map screen loads dozens of tiles.
+      # Public basemap tiles for the web and mobile maps. The maps pod caches them and sets Cache-Control.
       - name: maps-service
         url: http://maps:8080
         routes:
@@ -187,18 +186,6 @@ data:
             paths: ["/maps"]
             strip_path: true
         plugins:
-          - name: proxy-cache
-            config:
-              strategy: memory
-              request_method: ["GET", "HEAD"]
-              response_code: [200]
-              content_type: ["image/png", "application/json", "application/json; charset=utf-8"]
-              cache_ttl: 86400
-          - name: response-transformer
-            config:
-              add:
-                headers:
-                  - "Cache-Control: public, max-age=86400"
           - name: rate-limiting
             config:
               minute: 3000

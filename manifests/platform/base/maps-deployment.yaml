@@ -106,6 +106,35 @@ spec:
               memory: 64Mi
             limits:
               memory: 512Mi
+        # Tiles are cached per map version, so new map data or styles never serve an old drawing.
+        - name: tile-cache-init
+          image: curlimages/curl:8.7.1@sha256:25d29daeb9b14b89e2fa8cc17c70e4b188bca1466086907c2d9a4b56b59d8e21
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsUser: 0
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              mkdir -p /data/tile-cache && chown 101:101 /data/tile-cache
+              version=$({ cat /config/config.json /config/style-*.json; ls /data/.assets-*; stat -c '%s %Y' /data/data/nigeria.pmtiles; } | sha256sum | cut -c1-16)
+              echo "map \$host \$map_version { default $version; }" > /version/version.conf
+              echo "Map version $version"
+          volumeMounts:
+            - name: maps-data
+              mountPath: /data
+            - name: maps-config
+              mountPath: /config
+              readOnly: true
+            - name: map-version
+              mountPath: /version
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
       containers:
         - name: tileserver
           image: maptiler/tileserver-gl:v5.7.0@sha256:24d0364e1d40da0ae3fb3269f617c26e36a883ad4b7454e5c4064a8795bfc807
@@ -114,11 +143,11 @@ spec:
             - --config
             - /config/config.json
             - --port
-            - "8080"
+            - "8081"
             - --public_url
             - https://dev-api.truckmoov.com/maps/
           ports:
-            - containerPort: 8080
+            - containerPort: 8081
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -129,20 +158,20 @@ spec:
           startupProbe:
             httpGet:
               path: /health
-              port: 8080
+              port: 8081
             periodSeconds: 5
             failureThreshold: 24
           readinessProbe:
             httpGet:
               path: /health
-              port: 8080
+              port: 8081
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /health
-              port: 8080
+              port: 8081
             periodSeconds: 30
             timeoutSeconds: 5
             failureThreshold: 4
@@ -158,8 +187,72 @@ spec:
               cpu: 250m
               memory: 512Mi
             limits:
-              cpu: "2"
+              # One new map screen asks for a dozen tiles at once; at 2 cores they queue for seconds.
+              cpu: "6"
               memory: 2Gi
+        # Takes the service's port, in front of the renderer.
+        - name: tile-cache
+          image: nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+          imagePullPolicy: IfNotPresent
+          command: ["nginx", "-c", "/config/nginx.conf", "-g", "daemon off;"]
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: maps-data
+              mountPath: /cache
+              subPath: tile-cache
+            - name: maps-config
+              mountPath: /config
+              readOnly: true
+            - name: map-version
+              mountPath: /version
+              readOnly: true
+            - name: tile-cache-tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+        # Runs after every start, so a weekly map refresh is drawn again before most people ask.
+        - name: tile-predraw
+          image: nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "sh /config/predraw.sh; exec sleep infinity"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: maps-config
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
       volumes:
         - name: maps-data
           persistentVolumeClaim:
@@ -167,3 +260,7 @@ spec:
         - name: maps-config
           configMap:
             name: maps-config
+        - name: map-version
+          emptyDir: {}
+        - name: tile-cache-tmp
+          emptyDir: {}
