@@ -10,7 +10,8 @@ start=$SECONDS
 lap() { echo "[$((SECONDS - start))s] $*"; }
 src() { PGPASSWORD=$SOURCE_PASSWORD PGHOST=$SOURCE_HOST PGPORT=$SOURCE_PORT PGUSER=$SOURCE_USER \
   PGOPTIONS="-c default_transaction_read_only=on" "$@"; }
-dst() { PGPASSWORD=$SOURCE_PASSWORD PGHOST=appdb PGPORT=5432 PGUSER=postgres "$@"; }
+dst() { PGPASSWORD=$SOURCE_PASSWORD PGHOST=appdb PGPORT=5432 PGUSER=postgres \
+  PGOPTIONS="-c synchronous_commit=off" "$@"; }
 
 export SOURCE_PASSWORD AUTH_PASSWORD FLEET_PASSWORD DISPATCH_PASSWORD NOTIFICATION_PASSWORD TRACCAR_PASSWORD
 dst psql -X -q -v ON_ERROR_STOP=1 -d postgres <<'SQL'
@@ -67,7 +68,9 @@ SELECT 'column ' || attrelid::regclass || '.' || attname || ' ' || format_type(a
 FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
 WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p') AND attnum > 0 AND NOT attisdropped
   AND c.relname <> 'mikro_migrations_console';
-SELECT 'constraint ' || conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid)
+SELECT 'constraint ' || conrelid::regclass || ' ' || conname || ' ' ||
+  -- Postgres rewrites casts and brackets in checks when a dump is loaded; the rule is the same.
+  regexp_replace(pg_get_constraintdef(oid), '::(text|character varying)(\[\])?|[()]', '', 'g')
 FROM pg_constraint WHERE connamespace = 'public'::regnamespace AND conrelid::regclass::text <> 'mikro_migrations_console';
 SELECT 'sequence ' || sequencename || ' ' || coalesce(last_value::text, 'unused') FROM pg_sequences
 WHERE schemaname = 'public' AND sequencename NOT LIKE 'mikro_migrations_console%';
@@ -86,5 +89,6 @@ for db in $DBS; do
     failed=1
   fi
 done
+dst psql -XAtq -d postgres -c "CHECKPOINT"
 lap "finished"
 exit $failed
