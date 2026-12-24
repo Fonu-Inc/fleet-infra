@@ -46,6 +46,10 @@ spec:
                     -v ON_ERROR_STOP=1 -v radius_km="$RADIUS_KM" -tA -F/ -f /config/predraw-tiles.sql > /tiles/list
                   echo "$(wc -l < /tiles/list) tiles around vehicles"
               env:
+                - name: PGSSLMODE
+                  value: verify-full
+                - name: PGSSLROOTCERT
+                  value: /tls/ca.crt
                 - name: RADIUS_KM
                   value: "10"
                 - name: POSTGRES_HOST
@@ -74,6 +78,9 @@ spec:
                       name: truckmoov-platform-secrets
                       key: FLEET_DB_ROLE_PASSWORD
               volumeMounts:
+                - name: tls
+                  mountPath: /tls
+                  readOnly: true
                 - name: maps-config
                   mountPath: /config
                   readOnly: true
@@ -95,7 +102,13 @@ spec:
                   drop:
                     - ALL
               command: ["sh", "/config/predraw.sh", "/tiles/list"]
+              env:
+                - name: SSL_CERT_FILE
+                  value: /tls/ca.crt
               volumeMounts:
+                - name: tls
+                  mountPath: /tls
+                  readOnly: true
                 - name: maps-config
                   mountPath: /config
                   readOnly: true
@@ -109,6 +122,12 @@ spec:
                 limits:
                   memory: 64Mi
           volumes:
+            - name: tls
+              secret:
+                secretName: internal-trust
+                items:
+                  - key: ca.crt
+                    path: ca.crt
             - name: maps-config
               configMap:
                 name: maps-config

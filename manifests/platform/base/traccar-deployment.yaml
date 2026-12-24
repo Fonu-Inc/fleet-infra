@@ -72,6 +72,24 @@ spec:
               readOnly: true
             - name: rendered-config
               mountPath: /rendered
+        # Java reads only its own list of trusted authorities, so ours is added to a copy of it.
+        - name: trust-internal-ca
+          image: traccar/traccar:6.14@sha256:b7a19c3aa641dd775897173ac21ba6ca410a72047736d065fe63ab344f62eaac
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              cp /opt/traccar/jre/lib/security/cacerts /trust/cacerts
+              chmod 644 /trust/cacerts
+              /opt/traccar/jre/bin/keytool -importcert -noprompt -alias internal-ca \
+                -file /tls/ca.crt -keystore /trust/cacerts -storepass changeit
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            - name: trust
+              mountPath: /trust
       containers:
         - name: traccar
           image: traccar/traccar:6.14@sha256:b7a19c3aa641dd775897173ac21ba6ca410a72047736d065fe63ab344f62eaac
@@ -90,6 +108,9 @@ spec:
               containerPort: 5055
               hostPort: 5055
               protocol: TCP
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -Djavax.net.ssl.trustStore=/trust/cacerts
           # Starting defaults, sized above the general baseline for a JVM
           # workload handling live device ingestion — tune with real usage
           # data (device count, position rate).
@@ -107,6 +128,12 @@ spec:
               readOnly: true
             - name: traccar-data
               mountPath: /opt/traccar/data
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            - name: trust
+              mountPath: /trust
+              readOnly: true
             - name: traccar-logs
               mountPath: /opt/traccar/logs
           readinessProbe:
@@ -128,6 +155,8 @@ spec:
           configMap:
             name: traccar-config
         - name: rendered-config
+          emptyDir: {}
+        - name: trust
           emptyDir: {}
         - name: traccar-data
           persistentVolumeClaim:

@@ -88,6 +88,8 @@ spec:
               value: "false"
             - name: GF_AUTH_ANONYMOUS_ENABLED
               value: "false"
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/tls
             - name: GF_LOG_MODE
               value: console
             - name: GF_DATABASE_TYPE
@@ -145,11 +147,7 @@ spec:
                   key: TRUCKMOOV_GRAFANA_DS_PASSWORD
                   optional: true
             - name: TRUCKMOOV_GRAFANA_DS_SSLMODE
-              valueFrom:
-                secretKeyRef:
-                  name: truckmoov-platform-secrets
-                  key: TRUCKMOOV_GRAFANA_DS_SSLMODE
-                  optional: true
+              value: verify-full
             - name: TRUCKMOOV_GRAFANA_DS_TIMESCALEDB
               valueFrom:
                 secretKeyRef:
@@ -174,6 +172,9 @@ spec:
           volumeMounts:
             - name: grafana-data
               mountPath: /var/lib/grafana
+            - name: tls
+              mountPath: /tls
+              readOnly: true
             - name: grafana-datasources
               mountPath: /etc/grafana/provisioning/datasources
               readOnly: true
@@ -196,6 +197,12 @@ spec:
             initialDelaySeconds: 20
             periodSeconds: 20
       volumes:
+        - name: tls
+          secret:
+            secretName: internal-trust
+            items:
+              - key: ca.crt
+                path: ca.crt
         - name: grafana-data
           persistentVolumeClaim:
             claimName: grafana-data

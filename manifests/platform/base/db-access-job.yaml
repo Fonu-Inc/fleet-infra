@@ -29,6 +29,10 @@ spec:
               drop:
                 - ALL
           env:
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /tls/ca.crt
             # report prints every change without making it. Switch to enforce
             # once the report shows every table claimed. Service logins come
             # from stg_platform so roles exist before any service switches to them.
@@ -150,10 +154,19 @@ spec:
                   key: TRACKING_DB_ROLE_PASSWORD
                   optional: true
           volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
             - name: sql
               mountPath: /sql
               readOnly: true
       volumes:
+        - name: tls
+          secret:
+            secretName: internal-trust
+            items:
+              - key: ca.crt
+                path: ca.crt
         - name: sql
           configMap:
             name: db-access-sql

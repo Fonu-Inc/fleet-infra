@@ -2,7 +2,7 @@
 # Draws the tiles most people open before anyone asks: one at a time, with a pause after each new
 # one, so the renderer stays free for real requests. $1 lists the tiles around vehicles.
 set -eu
-base=${MAPS_URL:-http://maps:8080}
+base=${MAPS_URL:-https://maps:8443}
 stop=$(($(date +%s) + ${MAX_SECONDS:-19800}))
 
 # minZoom maxZoom, over the whole Nigeria map

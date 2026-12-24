@@ -38,6 +38,10 @@ spec:
                   drop:
                     - ALL
               env:
+                - name: PGSSLMODE
+                  value: verify-full
+                - name: PGSSLROOTCERT
+                  value: /tls/ca.crt
                 - name: PGHOST
                   value: appdb
                 - name: PGUSER
@@ -54,6 +58,9 @@ spec:
                 limits:
                   memory: 512Mi
               volumeMounts:
+                - name: tls
+                  mountPath: /tls
+                  readOnly: true
                 - name: scripts
                   mountPath: /scripts
                   readOnly: true
@@ -121,6 +128,12 @@ spec:
                 - name: work
                   mountPath: /work
           volumes:
+            - name: tls
+              secret:
+                secretName: internal-trust
+                items:
+                  - key: ca.crt
+                    path: ca.crt
             - name: scripts
               configMap:
                 name: appdb-scripts

@@ -33,7 +33,9 @@ spec:
             - name: TRACCAR_ACCESS_MODE
               value: enforce
             - name: TRACCAR_URL
-              value: http://traccar:8082
+              value: https://traccar:8443
+            - name: SSL_CERT_FILE
+              value: /tls/ca.crt
             - name: TRACCAR_ADMIN_EMAIL
               valueFrom:
                 secretKeyRef:
@@ -57,10 +59,19 @@ spec:
                   key: TRACCAR_SERVICE_PASSWORD
                   optional: true
           volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
             - name: scripts
               mountPath: /scripts
               readOnly: true
       volumes:
+        - name: tls
+          secret:
+            secretName: internal-trust
+            items:
+              - key: ca.crt
+                path: ca.crt
         - name: scripts
           configMap:
             name: traccar-access-script

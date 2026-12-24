@@ -191,6 +191,7 @@
       {{ item.stdout
          | regex_replace('(ghcr\.io/fonu-inc/truckmoov-' ~ item.item ~ '):[^"\s]+', '\1:' ~ local_tag)
          | regex_replace('\n +secrets\.doppler\.com/reload: "true"', '')
+         | regex_replace('(name: POSTGRES_SSLMODE\n +value: )verify-full', '\1disable')
          | from_yaml_all | select | rejectattr('kind', 'in', ['HorizontalPodAutoscaler', 'PodDisruptionBudget']) | list }}
     app_objects: >-
       {{ (rendered | selectattr('kind', 'eq', 'Deployment') | map('combine', {'spec': {'replicas': 1}}, recursive=true) | list)

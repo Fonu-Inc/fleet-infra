@@ -34,6 +34,10 @@ spec:
                 echo "Done."
               fi
           env:
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /tls/ca.crt
             - name: TRACCAR_DB_NAME
               value: traccar
             - name: POSTGRES_HOST
@@ -56,3 +60,14 @@ spec:
                 secretKeyRef:
                   name: truckmoov-platform-secrets
                   key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+      volumes:
+        - name: tls
+          secret:
+            secretName: internal-trust
+            items:
+              - key: ca.crt
+                path: ca.crt
