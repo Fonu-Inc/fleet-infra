@@ -16,6 +16,14 @@ spec:
               value: /tls
             - name: PLAIN_HTTP
               value: "true"
+            - name: NODE_EXTRA_CA_CERTS
+              value: /tls/ca.crt
+            - name: NATS_URL
+              value: tls://nats:4222
+            - name: AUTH_SERVICE_URL
+              value: https://auth-service:8443
+            - name: FLEET_SERVICE_URL
+              value: https://fleet-service:8443
           volumeMounts:
             - name: tls
               mountPath: /tls

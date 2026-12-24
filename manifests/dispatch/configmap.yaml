@@ -4,14 +4,9 @@ metadata:
   name: truckmoov-dispatch-config
 data:
   DISPATCH_PORT: "3005"
-  NATS_URL: nats://nats:4222
   NATS_USER: dispatch
   NATS_STREAM: truckmoov_events
   DEFAULT_TENANT: default
-  NOTIFICATION_SERVICE_URL: http://notification-service:3003
   POSTGRES_HOST: postgres
   POSTGRES_PORT: "10028"
   POSTGRES_DB: truckmoov
-  POSTGRES_SSLMODE: disable
-  ROUTE_SOLVER_ADDR: route-solver-service:50051
-  VALHALLA_URL: http://valhalla:8002

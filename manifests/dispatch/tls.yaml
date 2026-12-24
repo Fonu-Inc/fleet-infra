@@ -16,6 +16,24 @@ spec:
               value: /tls
             - name: PLAIN_HTTP
               value: "true"
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/tls
+            - name: NATS_URL
+              value: tls://nats:4222
+            - name: POSTGRES_SSLMODE
+              value: verify-full
+            - name: AUTH_SERVICE_URL
+              value: https://auth-service:8443
+            - name: FLEET_SERVICE_URL
+              value: https://fleet-service:8443
+            - name: NOTIFICATION_SERVICE_URL
+              value: https://notification-service:8443
+            - name: VALHALLA_URL
+              value: https://valhalla:8443
+            - name: ROUTE_SOLVER_ADDR
+              value: route-solver-service:8443
+            - name: ROUTE_SOLVER_TLS
+              value: "true"
           volumeMounts:
             - name: tls
               mountPath: /tls
