@@ -16,6 +16,24 @@ spec:
               value: /tls
             - name: PLAIN_HTTP
               value: "true"
+            - name: NODE_EXTRA_CA_CERTS
+              value: /tls/ca.crt
+            - name: NATS_URL
+              value: tls://nats:4222
+            - name: POSTGRES_SSLMODE
+              value: verify-full
+            - name: REDIS_PORT
+              value: "6380"
+            - name: REDIS_TLS
+              value: "true"
+            - name: FLEET_SERVICE_URL
+              value: https://fleet-service:8443
+            - name: TRACKING_SERVICE_URL
+              value: https://tracking-service:8443
+            - name: NOTIFICATION_SERVICE_URL
+              value: https://notification-service:8443
+            - name: DOC_EXTRACTOR_URL
+              value: https://doc-extractor-service:8443
           volumeMounts:
             - name: tls
               mountPath: /tls
