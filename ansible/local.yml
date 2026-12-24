@@ -116,6 +116,26 @@
   vars:
     cilium_values: "{{ bootstrap }}/k8s/cilium-values.yaml"
 
+- name: Certificate manager
+  ansible.builtin.command: kubectl apply --server-side -f {{ gitops }}/manifests/cert-manager/cert-manager.yaml
+  changed_when: true
+
+- name: Certificate manager is ready
+  ansible.builtin.command: kubectl -n cert-manager wait --for=condition=Available deployment --all --timeout=300s
+  changed_when: false
+
+- name: Certificates for traffic between services
+  ansible.builtin.command: kubectl apply -k {{ gitops }}/manifests/internal-tls
+  register: internal_tls
+  until: internal_tls.rc == 0
+  retries: 12
+  delay: 5
+  changed_when: true
+
+- name: Certificates are issued
+  ansible.builtin.command: kubectl -n truckmoov wait --for=condition=Ready certificate --all --timeout=120s
+  changed_when: false
+
 - name: Render the platform
   ansible.builtin.command: kubectl kustomize {{ gitops }}/manifests/platform/base
   register: platform_render

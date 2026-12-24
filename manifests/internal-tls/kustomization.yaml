@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: truckmoov
+resources:
+  - certificates.yaml
+patches:
+  - target:
+      kind: Certificate
+      labelSelector: truckmoov.com/internal-tls=leaf
+    patch: |-
+      - op: add
+        path: /spec/duration
+        value: 8760h
+      - op: add
+        path: /spec/renewBefore
+        value: 1440h
+      - op: add
+        path: /spec/privateKey
+        value:
+          algorithm: ECDSA
+          size: 256
+          rotationPolicy: Always
+      # NATS servers also present theirs to each other as callers.
+      - op: add
+        path: /spec/usages
+        value: [server auth, client auth]
+      - op: add
+        path: /spec/issuerRef
+        value:
+          name: internal-ca
+          kind: Issuer

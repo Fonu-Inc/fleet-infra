@@ -1,0 +1,315 @@
+# Every internal connection is encrypted with these. A renewed certificate restarts its pod through Reloader.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: internal-root
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: internal-ca
+  annotations:
+    # A new authority would cut off every pod still trusting the old one.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  isCA: true
+  commonName: FleetPro internal CA
+  secretName: internal-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Never
+  issuerRef:
+    name: internal-root
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: internal-ca
+spec:
+  ca:
+    secretName: internal-ca
+---
+# For jobs that only make connections: they mount its ca.crt and nothing else.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: internal-trust
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: internal-trust
+  dnsNames:
+    - internal-trust.invalid
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: auth-service
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: auth-service-tls
+  dnsNames:
+    - auth-service
+    - auth-service.truckmoov.svc
+    - auth-service.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: fleet-service
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: fleet-service-tls
+  dnsNames:
+    - fleet-service
+    - fleet-service.truckmoov.svc
+    - fleet-service.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: realtime-service
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: realtime-service-tls
+  dnsNames:
+    - realtime-service
+    - realtime-service.truckmoov.svc
+    - realtime-service.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dispatch-service
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: dispatch-service-tls
+  dnsNames:
+    - dispatch-service
+    - dispatch-service.truckmoov.svc
+    - dispatch-service.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: notification-service
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: notification-service-tls
+  dnsNames:
+    - notification-service
+    - notification-service.truckmoov.svc
+    - notification-service.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: tracking-service
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: tracking-service-tls
+  dnsNames:
+    - tracking-service
+    - tracking-service.truckmoov.svc
+    - tracking-service.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: route-solver-service
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: route-solver-service-tls
+  dnsNames:
+    - route-solver-service
+    - route-solver-service.truckmoov.svc
+    - route-solver-service.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: doc-extractor-service
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: doc-extractor-service-tls
+  dnsNames:
+    - doc-extractor-service
+    - doc-extractor-service.truckmoov.svc
+    - doc-extractor-service.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kong
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: kong-tls
+  dnsNames:
+    - kong
+    - kong.truckmoov.svc
+    - kong.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grafana
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: grafana-tls
+  dnsNames:
+    - grafana
+    - grafana.truckmoov.svc
+    - grafana.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: loki
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: loki-tls
+  dnsNames:
+    - loki
+    - loki.truckmoov.svc
+    - loki.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: maps
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: maps-tls
+  dnsNames:
+    - maps
+    - maps.truckmoov.svc
+    - maps.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: api-docs-portal
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: api-docs-portal-tls
+  dnsNames:
+    - api-docs-portal
+    - api-docs-portal.truckmoov.svc
+    - api-docs-portal.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: traccar
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: traccar-tls
+  dnsNames:
+    - traccar
+    - traccar.truckmoov.svc
+    - traccar.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: valhalla
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: valhalla-tls
+  dnsNames:
+    - valhalla
+    - valhalla.truckmoov.svc
+    - valhalla.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: valhalla-tracking
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: valhalla-tracking-tls
+  dnsNames:
+    - valhalla-tracking
+    - valhalla-tracking.truckmoov.svc
+    - valhalla-tracking.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: timescaledb
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: timescaledb-tls
+  dnsNames:
+    - timescaledb
+    - timescaledb.truckmoov.svc
+    - timescaledb.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: appdb
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: appdb-tls
+  dnsNames:
+    - appdb
+    - appdb.truckmoov.svc
+    - appdb.truckmoov.svc.cluster.local
+    - postgres
+    - postgres.truckmoov.svc
+    - postgres.truckmoov.svc.cluster.local
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: redis
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: redis-tls
+  dnsNames:
+    - redis
+    - redis.truckmoov.svc
+    - redis.truckmoov.svc.cluster.local
+    - "*.redis-node.truckmoov.svc"
+    - "*.redis-node.truckmoov.svc.cluster.local"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nats
+  labels:
+    truckmoov.com/internal-tls: leaf
+spec:
+  secretName: nats-tls
+  dnsNames:
+    - nats
+    - nats.truckmoov.svc
+    - nats.truckmoov.svc.cluster.local
+    - "*.nats"
+    - "*.nats.truckmoov.svc"
+    - "*.nats.truckmoov.svc.cluster.local"

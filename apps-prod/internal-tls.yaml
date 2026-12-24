@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: internal-tls
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  project: truckmoov-platform
+  source:
+    repoURL: https://github.com/Fonu-Inc/truckmoov-gitops
+    targetRevision: main
+    path: manifests/internal-tls
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: truckmoov
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The certificate types exist only once cert-manager is running.
+    retry:
+      limit: 20
+      backoff:
+        duration: 15s
+        maxDuration: 2m
