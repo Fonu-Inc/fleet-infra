@@ -4,17 +4,12 @@ metadata:
   name: truckmoov-notification-config
 data:
   NOTIFICATION_PORT: "3003"
-  NATS_URL: nats://nats:4222
   NATS_USER: notification
   NATS_STREAM: truckmoov_events
   DEFAULT_TENANT: default
-  DISPATCH_SERVICE_URL: http://dispatch-service:3005
-  AUTH_SERVICE_URL: http://auth-service:3001
   POSTGRES_HOST: postgres
   POSTGRES_PORT: "10028"
   POSTGRES_DB: truckmoov
-  POSTGRES_SSLMODE: disable
-  REDIS_ADDR: redis:6379
   REDIS_DB: "0"
   WHATSAPP_API_BASE_URL: https://graph.facebook.com/v23.0
   DOTGO_BASE_URL: https://konnect.dotgo.com
