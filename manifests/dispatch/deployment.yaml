@@ -25,8 +25,8 @@ spec:
           image: ghcr.io/fonu-inc/truckmoov-dispatch
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 3005
-              name: http
+            - containerPort: 8443
+              name: https
           envFrom:
             - configMapRef:
                 name: truckmoov-dispatch-config
@@ -37,14 +37,16 @@ spec:
           startupProbe:
             httpGet:
               path: /dispatch/health
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 48
           readinessProbe:
             httpGet:
               path: /dispatch/ready
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 3
@@ -52,7 +54,8 @@ spec:
           livenessProbe:
             httpGet:
               path: /dispatch/health
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 20
             periodSeconds: 20
             timeoutSeconds: 3

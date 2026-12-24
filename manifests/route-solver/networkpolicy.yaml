@@ -19,6 +19,4 @@ spec:
               app.kubernetes.io/name: dispatch-service
       ports:
         - protocol: TCP
-          port: 50051
-        - protocol: TCP
           port: 8443

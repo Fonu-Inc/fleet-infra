@@ -8,14 +8,9 @@ spec:
     spec:
       containers:
         - name: doc-extractor-service
-          ports:
-            - containerPort: 8443
-              name: https
           env:
             - name: TLS_DIR
               value: /tls
-            - name: PLAIN_HTTP
-              value: "true"
           volumeMounts:
             - name: tls
               mountPath: /tls
@@ -24,13 +19,3 @@ spec:
         - name: tls
           secret:
             secretName: doc-extractor-service-tls
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: doc-extractor-service
-spec:
-  ports:
-    - name: https
-      port: 8443
-      targetPort: https

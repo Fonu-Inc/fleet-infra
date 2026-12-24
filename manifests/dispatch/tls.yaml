@@ -8,14 +8,9 @@ spec:
     spec:
       containers:
         - name: dispatch-service
-          ports:
-            - containerPort: 8443
-              name: https
           env:
             - name: TLS_DIR
               value: /tls
-            - name: PLAIN_HTTP
-              value: "true"
             - name: SSL_CERT_DIR
               value: /etc/ssl/certs:/tls
             - name: NATS_URL
@@ -42,13 +37,3 @@ spec:
         - name: tls
           secret:
             secretName: dispatch-service-tls
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: dispatch-service
-spec:
-  ports:
-    - name: https
-      port: 8443
-      targetPort: https

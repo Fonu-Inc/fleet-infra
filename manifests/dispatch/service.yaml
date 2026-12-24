@@ -9,6 +9,6 @@ spec:
   selector:
     app.kubernetes.io/name: dispatch-service
   ports:
-    - name: http
-      port: 3005
-      targetPort: http
+    - name: https
+      port: 8443
+      targetPort: https

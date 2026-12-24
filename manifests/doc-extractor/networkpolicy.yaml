@@ -16,6 +16,4 @@ spec:
               app.kubernetes.io/name: auth-service
       ports:
         - protocol: TCP
-          port: 3006
-        - protocol: TCP
           port: 8443

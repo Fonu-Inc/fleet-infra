@@ -9,6 +9,6 @@ spec:
   selector:
     app.kubernetes.io/name: route-solver-service
   ports:
-    - name: grpc
-      port: 50051
-      targetPort: grpc
+    - name: https
+      port: 8443
+      targetPort: https

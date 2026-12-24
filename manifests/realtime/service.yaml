@@ -9,6 +9,6 @@ spec:
   selector:
     app.kubernetes.io/name: realtime-service
   ports:
-    - name: http
-      port: 3006
-      targetPort: http
+    - name: https
+      port: 8443
+      targetPort: https
