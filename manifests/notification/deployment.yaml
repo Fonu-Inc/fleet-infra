@@ -25,8 +25,8 @@ spec:
           image: ghcr.io/fonu-inc/truckmoov-notification
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 3003
-              name: http
+            - containerPort: 8443
+              name: https
           envFrom:
             - configMapRef:
                 name: truckmoov-notification-config
@@ -42,14 +42,16 @@ spec:
           startupProbe:
             httpGet:
               path: /notify/health
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 48
           readinessProbe:
             httpGet:
               path: /notify/ready
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 3
@@ -57,7 +59,8 @@ spec:
           livenessProbe:
             httpGet:
               path: /notify/health
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 20
             periodSeconds: 20
             timeoutSeconds: 3

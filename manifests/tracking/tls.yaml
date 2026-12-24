@@ -8,14 +8,9 @@ spec:
     spec:
       containers:
         - name: tracking-service
-          ports:
-            - containerPort: 8443
-              name: https
           env:
             - name: TLS_DIR
               value: /tls
-            - name: PLAIN_HTTP
-              value: "true"
             - name: SSL_CERT_DIR
               value: /etc/ssl/certs:/tls
             - name: NATS_URL
@@ -40,13 +35,3 @@ spec:
         - name: tls
           secret:
             secretName: tracking-service-tls
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: tracking-service
-spec:
-  ports:
-    - name: https
-      port: 8443
-      targetPort: https

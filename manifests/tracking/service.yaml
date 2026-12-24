@@ -9,6 +9,6 @@ spec:
   selector:
     app.kubernetes.io/name: tracking-service
   ports:
-    - name: http
-      port: 3004
-      targetPort: http
+    - name: https
+      port: 8443
+      targetPort: https

@@ -29,8 +29,8 @@ spec:
           image: ghcr.io/fonu-inc/truckmoov-tracking
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 3004
-              name: http
+            - containerPort: 8443
+              name: https
           envFrom:
             - configMapRef:
                 name: truckmoov-tracking-config
@@ -46,14 +46,16 @@ spec:
           startupProbe:
             httpGet:
               path: /tracking/health
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 48
           readinessProbe:
             httpGet:
               path: /tracking/ready
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 3
@@ -61,7 +63,8 @@ spec:
           livenessProbe:
             httpGet:
               path: /tracking/health
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 20
             periodSeconds: 20
             timeoutSeconds: 3
