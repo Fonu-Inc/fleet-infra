@@ -26,8 +26,8 @@ spec:
           image: ghcr.io/fonu-inc/truckmoov-auth
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 3001
-              name: http
+            - containerPort: 8443
+              name: https
           envFrom:
             - configMapRef:
                 name: truckmoov-auth-config
@@ -37,21 +37,24 @@ spec:
           startupProbe:
             httpGet:
               path: /auth/health
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /auth/health/ready
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 6
           livenessProbe:
             httpGet:
               path: /auth/health
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 20
             timeoutSeconds: 3
             failureThreshold: 3

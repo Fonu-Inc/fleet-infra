@@ -6,6 +6,7 @@ set -euo pipefail
 ENV_FILE=/etc/truckmoov/tracker-proxy.env
 CONF=/etc/nginx/stream.d/tracker-ports.conf
 UFW_TAG="truckmoov tracker-proxy"
+CA=/etc/truckmoov/internal-ca.crt
 
 # shellcheck source=/dev/null
 . "$ENV_FILE"
@@ -27,9 +28,15 @@ traccar_ip=$(svc_ip "$TRACCAR_SERVICE")
 [[ ${TRACKER_PROXY_TOKEN:-} =~ ^[A-Za-z0-9._~+/=-]{32,}$ ]] || { log "TRACKER_PROXY_TOKEN missing or malformed"; exit 1; }
 
 token=$(kubectl -n "$NAMESPACE" create token "$SERVICE_ACCOUNT" --audience auth --duration 10m)
+auth_host=$AUTH_SERVICE.$NAMESPACE.svc.cluster.local
+dns_ip=$(kubectl -n kube-system get svc kube-dns -o jsonpath='{.spec.clusterIP}')
+[[ $dns_ip =~ ^[0-9.]+$ ]] || { log "cluster DNS address not found"; exit 1; }
+kubectl -n "$NAMESPACE" get secret internal-trust -o jsonpath='{.data.ca\.crt}' | base64 -d > "$work/ca.crt"
+[[ -s $work/ca.crt ]] || { log "internal certificate authority not found"; exit 1; }
+cmp -s "$work/ca.crt" "$CA" || install -m 0644 "$work/ca.crt" "$CA"
 printf 'x-service-token: %s\n' "$token" > "$work/header"
-curl -fsS --max-time 15 -H @"$work/header" \
-  "http://$auth_ip:$AUTH_PORT/auth/internal/tracker-ports/active" > "$work/active.json"
+curl -fsS --max-time 15 --cacert "$CA" --resolve "$auth_host:$AUTH_PORT:$auth_ip" -H @"$work/header" \
+  "https://$auth_host:$AUTH_PORT/auth/internal/tracker-ports/active" > "$work/active.json"
 
 mapfile -t ports < <(jq -r '.data.ports[]' "$work/active.json" | sort -n -u)
 (( ${#ports[@]} > 0 )) || { log "auth returned no ports"; exit 1; }
@@ -46,7 +53,9 @@ done
   echo "js_path /etc/nginx/njs/;"
   echo "js_import tracker_proxy.js;"
   echo "js_var \$tracker_imei;"
-  echo "js_var \$tracker_auth_url http://$auth_ip:$AUTH_PORT/auth/internal/tracker-ports/connections;"
+  echo "js_var \$tracker_auth_url https://$auth_host:$AUTH_PORT/auth/internal/tracker-ports/connections;"
+  echo "js_fetch_trusted_certificate $CA;"
+  echo "resolver $dns_ip;"
   echo "js_var \$tracker_proxy_token $TRACKER_PROXY_TOKEN;"
   echo "js_fetch_timeout 5s;"
   echo "log_format tracker_proxy '\$time_iso8601 \$server_port \$remote_addr imei=\$tracker_imei \$status \$session_time';"

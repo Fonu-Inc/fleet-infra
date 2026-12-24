@@ -9,6 +9,6 @@ spec:
   selector:
     app.kubernetes.io/name: auth-service
   ports:
-    - name: http
-      port: 3001
-      targetPort: http
+    - name: https
+      port: 8443
+      targetPort: https

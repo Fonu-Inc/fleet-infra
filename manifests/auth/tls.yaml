@@ -8,14 +8,9 @@ spec:
     spec:
       containers:
         - name: auth-service
-          ports:
-            - containerPort: 8443
-              name: https
           env:
             - name: TLS_DIR
               value: /tls
-            - name: PLAIN_HTTP
-              value: "true"
             - name: NODE_EXTRA_CA_CERTS
               value: /tls/ca.crt
             - name: NATS_URL
@@ -42,13 +37,3 @@ spec:
         - name: tls
           secret:
             secretName: auth-service-tls
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: auth-service
-spec:
-  ports:
-    - name: https
-      port: 8443
-      targetPort: https
