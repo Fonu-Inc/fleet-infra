@@ -14,13 +14,13 @@ data:
             paths: ["/docs"]
             strip_path: true
       - name: auth-docs-service
-        url: http://auth-service:3001
+        url: https://auth-service:8443
         routes:
           - name: auth-docs-route
             paths: ["/docs/auth"]
             strip_path: false
       - name: auth-service
-        url: http://auth-service:3001
+        url: https://auth-service:8443
         connect_timeout: 5000
         read_timeout: 30000
         write_timeout: 30000
@@ -36,19 +36,19 @@ data:
               policy: local
               limit_by: ip
       - name: auth-docs-openapi-service
-        url: http://auth-service:3001/docs/auth-json
+        url: https://auth-service:8443/docs/auth-json
         routes:
           - name: auth-docs-openapi-route
             paths: ["/openapi/auth.json"]
             strip_path: true
       - name: fleet-docs-service
-        url: http://fleet-service:3002
+        url: https://fleet-service:8443
         routes:
           - name: fleet-docs-route
             paths: ["/docs/fleet"]
             strip_path: false
       - name: fleet-service
-        url: http://fleet-service:3002
+        url: https://fleet-service:8443
         connect_timeout: 5000
         read_timeout: 30000
         write_timeout: 30000
@@ -64,13 +64,13 @@ data:
               policy: local
               limit_by: ip
       - name: fleet-docs-openapi-service
-        url: http://fleet-service:3002/docs/fleet-json
+        url: https://fleet-service:8443/docs/fleet-json
         routes:
           - name: fleet-docs-openapi-route
             paths: ["/openapi/fleet.json"]
             strip_path: true
       - name: realtime-service
-        url: http://realtime-service:3006
+        url: https://realtime-service:8443
         routes:
           - name: realtime-route
             paths: ["/realtime"]
@@ -80,7 +80,7 @@ data:
             # /realtime/socket.io and the health probe.
             protocols: ["http", "https"]
       - name: notification-service
-        url: http://notification-service:3003
+        url: https://notification-service:8443
         routes:
           - name: notification-route
             paths: ["/notify"]
@@ -92,19 +92,19 @@ data:
               policy: local
               limit_by: ip
       - name: notification-docs-service
-        url: http://notification-service:3003
+        url: https://notification-service:8443
         routes:
           - name: notification-docs-route
             paths: ["/docs/notification"]
             strip_path: false
       - name: notification-docs-openapi-service
-        url: http://notification-service:3003/docs/notification/openapi.json
+        url: https://notification-service:8443/docs/notification/openapi.json
         routes:
           - name: notification-docs-openapi-route
             paths: ["/openapi/notification.json"]
             strip_path: true
       - name: tracking-service
-        url: http://tracking-service:3004
+        url: https://tracking-service:8443
         routes:
           - name: tracking-route
             paths: ["/tracking"]
@@ -112,19 +112,19 @@ data:
             # Kong 3 handles WebSocket upgrades over HTTP(S); ws/wss are invalid protocol values.
             protocols: ["http", "https"]
       - name: tracking-docs-service
-        url: http://tracking-service:3004
+        url: https://tracking-service:8443
         routes:
           - name: tracking-docs-route
             paths: ["/docs/tracking"]
             strip_path: false
       - name: tracking-docs-openapi-service
-        url: http://tracking-service:3004/docs/tracking/openapi.json
+        url: https://tracking-service:8443/docs/tracking/openapi.json
         routes:
           - name: tracking-docs-openapi-route
             paths: ["/openapi/tracking.json"]
             strip_path: true
       - name: dispatch-service
-        url: http://dispatch-service:3005
+        url: https://dispatch-service:8443
         routes:
           - name: dispatch-route
             paths: ["/dispatch"]
@@ -136,13 +136,13 @@ data:
               policy: local
               limit_by: ip
       - name: dispatch-docs-service
-        url: http://dispatch-service:3005
+        url: https://dispatch-service:8443
         routes:
           - name: dispatch-docs-route
             paths: ["/docs/dispatch"]
             strip_path: false
       - name: dispatch-docs-openapi-service
-        url: http://dispatch-service:3005/docs/dispatch/openapi.json
+        url: https://dispatch-service:8443/docs/dispatch/openapi.json
         routes:
           - name: dispatch-docs-openapi-route
             paths: ["/openapi/dispatch.json"]
@@ -180,7 +180,7 @@ data:
             preserve_host: true
       # Public basemap tiles for the web and mobile maps. The maps pod caches them and sets Cache-Control.
       - name: maps-service
-        url: http://maps:8080
+        url: https://maps:8443
         routes:
           - name: maps-route
             paths: ["/maps"]
@@ -193,7 +193,7 @@ data:
               limit_by: ip
       # Sign-in is where passwords get guessed; the services throttle it too.
       - name: auth-login
-        url: http://auth-service:3001
+        url: https://auth-service:8443
         connect_timeout: 5000
         read_timeout: 30000
         write_timeout: 30000
@@ -210,7 +210,7 @@ data:
               limit_by: ip
       # Owner-operator ID card uploads wait on OCR and the KYC provider.
       - name: auth-onboarding-documents
-        url: http://auth-service:3001
+        url: https://auth-service:8443
         connect_timeout: 5000
         read_timeout: 90000
         write_timeout: 30000
