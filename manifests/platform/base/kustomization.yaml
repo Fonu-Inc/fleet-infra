@@ -76,7 +76,7 @@ patches:
   - path: tls-proxy/sidecar.yaml
     target:
       kind: Deployment
-      name: valhalla-deployment|valhalla-tracking|maps-deployment|traccar|loki|grafana|api-docs-portal
+      name: valhalla-deployment|maps-deployment|traccar
   - path: tls-proxy/tools.yaml
 resources:
   - namespace.yaml
@@ -109,7 +109,6 @@ resources:
   - valhalla-pvc.yaml
   - valhalla-deployment.yaml
   - valhalla-service.yaml
-  - valhalla-tracking-deployment.yaml
   - valhalla-refresh-rbac.yaml
   - valhalla-refresh-cronjob.yaml
   - maps-pvc.yaml

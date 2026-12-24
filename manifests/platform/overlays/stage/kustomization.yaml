@@ -8,12 +8,4 @@ resources:
 - doppler-dispatch-secret.yaml
 - doppler-ghcr-secret.yaml
 patches:
-- target:
-    kind: Deployment
-    name: valhalla-tracking
-  # Off until the cornering worker runs in this environment.
-  patch: |-
-    - op: replace
-      path: /spec/replicas
-      value: 0
 - path: databases.yaml

@@ -166,32 +166,6 @@ spec:
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: grafana
-  labels:
-    truckmoov.com/internal-tls: leaf
-spec:
-  secretName: grafana-tls
-  dnsNames:
-    - grafana
-    - grafana.truckmoov.svc
-    - grafana.truckmoov.svc.cluster.local
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: loki
-  labels:
-    truckmoov.com/internal-tls: leaf
-spec:
-  secretName: loki-tls
-  dnsNames:
-    - loki
-    - loki.truckmoov.svc
-    - loki.truckmoov.svc.cluster.local
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
   name: maps
   labels:
     truckmoov.com/internal-tls: leaf
@@ -201,19 +175,6 @@ spec:
     - maps
     - maps.truckmoov.svc
     - maps.truckmoov.svc.cluster.local
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: api-docs-portal
-  labels:
-    truckmoov.com/internal-tls: leaf
-spec:
-  secretName: api-docs-portal-tls
-  dnsNames:
-    - api-docs-portal
-    - api-docs-portal.truckmoov.svc
-    - api-docs-portal.truckmoov.svc.cluster.local
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
@@ -240,19 +201,6 @@ spec:
     - valhalla
     - valhalla.truckmoov.svc
     - valhalla.truckmoov.svc.cluster.local
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: valhalla-tracking
-  labels:
-    truckmoov.com/internal-tls: leaf
-spec:
-  secretName: valhalla-tracking-tls
-  dnsNames:
-    - valhalla-tracking
-    - valhalla-tracking.truckmoov.svc
-    - valhalla-tracking.truckmoov.svc.cluster.local
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate

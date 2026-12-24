@@ -7,8 +7,6 @@ resources:
 - deployment.yaml
 - hpa.yaml
 - serviceaccount.yaml
-- cornering-configmap.yaml
-- cornering-statefulset.yaml
 components:
 - ../components/pod-security
 images:

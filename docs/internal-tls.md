@@ -1,13 +1,13 @@
 # Encryption between services
 
-Every connection inside the cluster uses TLS, and the caller checks the certificate. This includes services on the same server, which Cilium's own encryption does not cover.
+Connections inside the cluster use TLS, and the caller checks the certificate. The exceptions are Grafana, Loki and the API docs: they stay on plain HTTP and will sit in a private network in production. TLS also covers services on the same server, which Cilium's own encryption does not cover.
 
 ## How it fits together
 
 - `manifests/cert-manager` issues and renews certificates. `manifests/internal-tls/certificates.yaml` lists one per service, all signed by one internal authority that lives only in the cluster.
 - Certificates last a year and renew 60 days early. Reloader then restarts the pod, so a renewal looks like a normal restart.
 - Our services listen on 8443 when `TLS_DIR` is set. Postgres, Redis (6380), NATS and Kong use their own TLS support.
-- Traccar's API, Valhalla, the map server, Grafana, Loki and the docs portal cannot do it well themselves, so an nginx container in the same pod does it for them (`manifests/platform/base/tls-proxy`).
+- Traccar's API, Valhalla and the map server cannot do it well themselves, so an nginx container in the same pod does it for them (`manifests/platform/base/tls-proxy`).
 - Callers trust the authority through `ca.crt`, mounted at `/tls`. Values in a Deployment's `env` win over Doppler, so an old address in Doppler has no effect.
 
 ## Adding a service
