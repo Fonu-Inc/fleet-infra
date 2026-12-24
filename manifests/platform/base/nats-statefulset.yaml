@@ -4,6 +4,7 @@ metadata:
   name: nats
   annotations:
     secrets.doppler.com/reload: "true"
+    secret.reloader.stakater.com/reload: "nats-tls"
 spec:
   serviceName: nats
   replicas: 3
@@ -13,7 +14,7 @@ spec:
   template:
     metadata:
       annotations:
-        truckmoov.com/nats-config-revision: device-communicating-v1
+        truckmoov.com/nats-config-revision: internal-tls-v1
       labels:
         app: nats
     spec:
@@ -98,10 +99,16 @@ spec:
             - mountPath: /etc/nats
               name: nats-config
               readOnly: true
+            - mountPath: /tls
+              name: tls
+              readOnly: true
       volumes:
         - name: nats-config
           configMap:
             name: nats-config
+        - name: tls
+          secret:
+            secretName: nats-tls
   volumeClaimTemplates:
     - metadata:
         name: nats-data

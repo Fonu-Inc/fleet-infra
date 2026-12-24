@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: appdb
+  annotations:
+    secret.reloader.stakater.com/reload: "appdb-tls"
 spec:
   replicas: 1
   strategy:
@@ -39,6 +41,12 @@ spec:
             - maintenance_work_mem=256MB
             - -c
             - random_page_cost=1.1
+            - -c
+            - ssl=on
+            - -c
+            - ssl_cert_file=/tls/tls.crt
+            - -c
+            - ssl_key_file=/tls/tls.key
           ports:
             - name: postgres
               containerPort: 5432
@@ -85,6 +93,9 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            - name: tls
+              mountPath: /tls
+              readOnly: true
             - name: shm
               mountPath: /dev/shm
             - name: no-init-scripts
@@ -93,6 +104,11 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: appdb-data
+        # Postgres refuses a key that others can read.
+        - name: tls
+          secret:
+            secretName: appdb-tls
+            defaultMode: 0440
         - name: shm
           emptyDir:
             medium: Memory

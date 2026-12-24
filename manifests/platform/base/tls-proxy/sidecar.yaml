@@ -1,0 +1,41 @@
+- op: add
+  path: /spec/template/spec/containers/-
+  value:
+    name: tls-proxy
+    image: nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8
+    imagePullPolicy: IfNotPresent
+    ports:
+      - containerPort: 8443
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 101
+      runAsGroup: 101
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      seccompProfile:
+        type: RuntimeDefault
+    readinessProbe:
+      tcpSocket:
+        port: 8443
+      periodSeconds: 10
+    resources:
+      requests:
+        cpu: 20m
+        memory: 16Mi
+      limits:
+        memory: 128Mi
+    volumeMounts:
+      - name: tls
+        mountPath: /tls
+        readOnly: true
+      - name: tls-proxy
+        mountPath: /etc/nginx/templates
+        readOnly: true
+- op: add
+  path: /spec/template/spec/volumes/-
+  value:
+    name: tls-proxy
+    configMap:
+      name: tls-proxy

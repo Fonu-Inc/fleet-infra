@@ -12,7 +12,7 @@ spec:
     app: redis-node
   ports:
     - name: redis
-      port: 6379
+      port: 6380
     - name: sentinel
       port: 26379
 ---
@@ -25,7 +25,7 @@ data:
     # Prints the primary the other Sentinels agree on, or nothing on a fresh group.
     for h in redis-node-0.redis-node.truckmoov.svc.cluster.local redis-node-1.redis-node.truckmoov.svc.cluster.local redis-node-2.redis-node.truckmoov.svc.cluster.local; do
       [ "$h" = "$ME" ] && continue
-      m=$(env -u REDISCLI_AUTH redis-cli -h "$h" -p 26379 sentinel get-master-addr-by-name mymaster 2>/dev/null | head -1) || true
+      m=$(env -u REDISCLI_AUTH redis-cli --tls --cacert /tls/ca.crt -h "$h" -p 26379 sentinel get-master-addr-by-name mymaster 2>/dev/null | head -1) || true
       [ -n "$m" ] && echo "$m" && exit 0
     done
   redis.sh: |
@@ -34,8 +34,10 @@ data:
     PRIMARY=$(ME="$ME" sh /scripts/find-primary.sh)
     [ -z "$PRIMARY" ] && PRIMARY="redis-node-0.redis-node.truckmoov.svc.cluster.local"
     REPLICA=""
-    [ "$PRIMARY" != "$ME" ] && REPLICA="--replicaof $PRIMARY 6379"
-    exec redis-server --appendonly yes --requirepass "$REDIS_PASSWORD" --masterauth "$REDIS_PASSWORD" \
+    [ "$PRIMARY" != "$ME" ] && REPLICA="--replicaof $PRIMARY 6380"
+    exec redis-server --port 0 --tls-port 6380 \
+      --tls-cert-file /tls/tls.crt --tls-key-file /tls/tls.key --tls-ca-cert-file /tls/ca.crt --tls-auth-clients no --tls-replication yes \
+      --appendonly yes --requirepass "$REDIS_PASSWORD" --masterauth "$REDIS_PASSWORD" \
       --replica-announce-ip "$ME" $REPLICA
   sentinel.sh: |
     set -eu
@@ -43,11 +45,17 @@ data:
     PRIMARY=$(ME="$ME" sh /scripts/find-primary.sh)
     [ -z "$PRIMARY" ] && PRIMARY="redis-node-0.redis-node.truckmoov.svc.cluster.local"
     cat > /sentinel/sentinel.conf <<EOF
-    port 26379
+    port 0
+    tls-port 26379
+    tls-cert-file /tls/tls.crt
+    tls-key-file /tls/tls.key
+    tls-ca-cert-file /tls/ca.crt
+    tls-auth-clients no
+    tls-replication yes
     sentinel resolve-hostnames yes
     sentinel announce-hostnames yes
     sentinel announce-ip $ME
-    sentinel monitor mymaster $PRIMARY 6379 2
+    sentinel monitor mymaster $PRIMARY 6380 2
     sentinel auth-pass mymaster $REDIS_PASSWORD
     sentinel down-after-milliseconds mymaster 5000
     sentinel failover-timeout mymaster 60000
@@ -59,6 +67,8 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: redis-node
+  annotations:
+    secret.reloader.stakater.com/reload: "redis-tls"
 spec:
   serviceName: redis-node
   replicas: 3
@@ -106,7 +116,7 @@ spec:
                   name: truckmoov-platform-secrets
                   key: REDIS_PASSWORD
           ports:
-            - containerPort: 6379
+            - containerPort: 6380
           resources:
             requests:
               cpu: 250m
@@ -119,14 +129,17 @@ spec:
               mountPath: /data
             - name: scripts
               mountPath: /scripts
+            - name: tls
+              mountPath: /tls
+              readOnly: true
           readinessProbe:
             exec:
-              command: ["redis-cli", "ping"]
+              command: ["redis-cli", "--tls", "--cacert", "/tls/ca.crt", "-p", "6380", "ping"]
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             tcpSocket:
-              port: 6379
+              port: 6380
             initialDelaySeconds: 10
             periodSeconds: 20
         - name: sentinel
@@ -162,6 +175,9 @@ spec:
               mountPath: /sentinel
             - name: scripts
               mountPath: /scripts
+            - name: tls
+              mountPath: /tls
+              readOnly: true
           readinessProbe:
             tcpSocket:
               port: 26379
@@ -170,6 +186,9 @@ spec:
         - name: scripts
           configMap:
             name: redis-ha-scripts
+        - name: tls
+          secret:
+            secretName: redis-tls
         - name: sentinel
           emptyDir: {}
   volumeClaimTemplates:
@@ -201,21 +220,21 @@ data:
       parse-resolv-conf
       hold valid 5s
     frontend redis
-      bind :6379
+      bind :6380
       default_backend primary
     backend primary
       option tcp-check
-      tcp-check connect
+      tcp-check connect ssl
       tcp-check send "AUTH ${REDIS_PASSWORD}\r\n"
       tcp-check expect string +OK
       tcp-check send "INFO replication\r\n"
       tcp-check expect string role:master
       tcp-check send "QUIT\r\n"
       tcp-check expect string +OK
-      default-server check inter 1s fall 2 rise 2 on-marked-down shutdown-sessions resolvers k8s init-addr none
-      server r0 redis-node-0.redis-node.truckmoov.svc.cluster.local:6379
-      server r1 redis-node-1.redis-node.truckmoov.svc.cluster.local:6379
-      server r2 redis-node-2.redis-node.truckmoov.svc.cluster.local:6379
+      default-server check check-ssl verify required ca-file /tls/ca.crt inter 1s fall 2 rise 2 on-marked-down shutdown-sessions resolvers k8s init-addr none
+      server r0 redis-node-0.redis-node.truckmoov.svc.cluster.local:6380
+      server r1 redis-node-1.redis-node.truckmoov.svc.cluster.local:6380
+      server r2 redis-node-2.redis-node.truckmoov.svc.cluster.local:6380
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -263,7 +282,7 @@ spec:
                   name: truckmoov-platform-secrets
                   key: REDIS_PASSWORD
           ports:
-            - containerPort: 6379
+            - containerPort: 6380
           resources:
             requests:
               cpu: 100m
@@ -274,11 +293,20 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /usr/local/etc/haproxy
+            - name: tls
+              mountPath: /tls
+              readOnly: true
           readinessProbe:
             tcpSocket:
-              port: 6379
+              port: 6380
             periodSeconds: 5
       volumes:
         - name: config
           configMap:
             name: redis-haproxy
+        - name: tls
+          secret:
+            secretName: internal-trust
+            items:
+              - key: ca.crt
+                path: ca.crt

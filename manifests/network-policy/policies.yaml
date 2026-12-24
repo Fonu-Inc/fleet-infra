@@ -23,6 +23,8 @@ spec:
     - ports:
         - protocol: TCP
           port: 8000
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -39,6 +41,8 @@ spec:
     - ports:
         - protocol: TCP
           port: 3006
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -74,6 +78,8 @@ spec:
       ports:
         - protocol: TCP
           port: 3001
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -109,6 +115,8 @@ spec:
       ports:
         - protocol: TCP
           port: 3002
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -138,6 +146,8 @@ spec:
       ports:
         - protocol: TCP
           port: 3003
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -168,6 +178,8 @@ spec:
       ports:
         - protocol: TCP
           port: 3004
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -194,6 +206,8 @@ spec:
       ports:
         - protocol: TCP
           port: 3005
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -214,6 +228,8 @@ spec:
       ports:
         - protocol: TCP
           port: 3000
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -238,6 +254,8 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -258,6 +276,8 @@ spec:
       ports:
         - protocol: TCP
           port: 80
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -281,6 +301,8 @@ spec:
       ports:
         - protocol: TCP
           port: 8082
+        - protocol: TCP
+          port: 8443
     - ports:
         - protocol: TCP
           port: 5027
@@ -367,6 +389,8 @@ spec:
       ports:
         - protocol: TCP
           port: 6379
+        - protocol: TCP
+          port: 6380
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -387,6 +411,8 @@ spec:
       ports:
         - protocol: TCP
           port: 6379
+        - protocol: TCP
+          port: 6380
     - from:
         - podSelector:
             matchLabels:
@@ -394,6 +420,8 @@ spec:
       ports:
         - protocol: TCP
           port: 6379
+        - protocol: TCP
+          port: 6380
         - protocol: TCP
           port: 26379
 ---
@@ -445,6 +473,8 @@ spec:
       ports:
         - protocol: TCP
           port: 8002
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -465,6 +495,8 @@ spec:
       ports:
         - protocol: TCP
           port: 8002
+        - protocol: TCP
+          port: 8443
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -508,3 +540,5 @@ spec:
       ports:
         - protocol: TCP
           port: 3100
+        - protocol: TCP
+          port: 8443

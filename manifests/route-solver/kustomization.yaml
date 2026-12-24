@@ -14,3 +14,5 @@ images:
   newTag: sha-39ef63a9ff4da0b945fc30192ad95d824d267ae8
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
+patches:
+- path: tls.yaml

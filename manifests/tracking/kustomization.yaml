@@ -17,4 +17,5 @@ images:
 commonLabels:
   app.kubernetes.io/part-of: truckmoov
 patches:
+- path: tls.yaml
 - path: service-identity.yaml

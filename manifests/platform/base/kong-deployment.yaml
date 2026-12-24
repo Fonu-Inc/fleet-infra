@@ -86,11 +86,18 @@ spec:
           ports:
             - containerPort: 8000
             - containerPort: 8001
+            - containerPort: 8443
           env:
             - name: KONG_DATABASE
               value: "off"
             - name: KONG_DECLARATIVE_CONFIG
               value: /etc/kong/kong.yml
+            - name: KONG_PROXY_LISTEN
+              value: 0.0.0.0:8000 reuseport backlog=16384, 0.0.0.0:8443 ssl reuseport backlog=16384
+            - name: KONG_SSL_CERT
+              value: /tls/tls.crt
+            - name: KONG_SSL_CERT_KEY
+              value: /tls/tls.key
             # Loopback-only: this config is fully declarative (KONG_DATABASE
             # off, KONG_DECLARATIVE_CONFIG mounted from a ConfigMap) so the
             # Admin API is never used for runtime reconfiguration — nothing
@@ -145,11 +152,17 @@ spec:
           volumeMounts:
             - name: kong-config
               mountPath: /etc/kong
+            - name: tls
+              mountPath: /tls
+              readOnly: true
       volumes:
         # The rendered file is written here by the initContainer and read by
         # Kong. It cannot be the ConfigMap mount, which is read-only.
         - name: kong-config
           emptyDir: {}
+        - name: tls
+          secret:
+            secretName: kong-tls
         - name: kong-config-tpl
           configMap:
             name: kong-declarative-config

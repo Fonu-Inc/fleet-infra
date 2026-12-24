@@ -5,6 +5,10 @@ ipam:
       - 10.42.0.0/16
     clusterPoolIPv4MaskSize: 24
 kubeProxyReplacement: false
+# Covers traffic between servers only; inside one server the services encrypt it themselves.
+encryption:
+  enabled: true
+  type: wireguard
 operator:
   replicas: 1
 hubble:

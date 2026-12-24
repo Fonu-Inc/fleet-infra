@@ -67,6 +67,17 @@ configMapGenerator:
       - nginx.conf=maps/nginx.conf
       - predraw.sh=maps/predraw.sh
       - predraw-tiles.sql=maps/predraw-tiles.sql
+  - name: tls-proxy
+    options:
+      disableNameSuffixHash: true
+    files:
+      - default.conf.template=tls-proxy/default.conf.template
+patches:
+  - path: tls-proxy/sidecar.yaml
+    target:
+      kind: Deployment
+      name: valhalla-deployment|valhalla-tracking|maps-deployment|traccar|loki|grafana|api-docs-portal
+  - path: tls-proxy/tools.yaml
 resources:
   - namespace.yaml
   - api-docs-portal-deployment.yaml

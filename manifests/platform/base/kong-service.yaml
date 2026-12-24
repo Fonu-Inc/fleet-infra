@@ -9,4 +9,7 @@ spec:
     - name: proxy
       port: 80
       targetPort: 8000
+    - name: proxy-tls
+      port: 443
+      targetPort: 8443
     # Admin port deliberately not exposed here — see kong-deployment.yaml.

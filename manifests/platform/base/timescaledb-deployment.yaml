@@ -4,6 +4,7 @@ metadata:
   name: timescaledb
   annotations:
     secrets.doppler.com/reload: "true"
+    secret.reloader.stakater.com/reload: "timescaledb-tls"
 spec:
   replicas: 1
   strategy:
@@ -16,6 +17,17 @@ spec:
       labels:
         app: timescaledb
     spec:
+      initContainers:
+        # Postgres refuses a key that others can read, and this pod's volumes keep their own ownership.
+        - name: own-the-key
+          image: timescale/timescaledb:2.17.2-pg16@sha256:4e459e217f00cbb09920c34d245501e63427e6767a495de57ce76823ff280f12
+          command: ["sh", "-c", "install -o postgres -g postgres -m 0600 /tls/tls.crt /tls/tls.key /pg-tls/"]
+          volumeMounts:
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            - name: pg-tls
+              mountPath: /pg-tls
       containers:
         - name: timescaledb
           # Timescale-enabled Postgres 16 — backs the device telemetry time-series
@@ -23,7 +35,7 @@ spec:
           image: timescale/timescaledb:2.17.2-pg16@sha256:4e459e217f00cbb09920c34d245501e63427e6767a495de57ce76823ff280f12
           # The default 100 ran out under a 200-VU GPS load test: tracking alone holds
           # up to 6/pod x 16 pods. Matches the 200 the tracking pool sizing assumes.
-          args: ["-c", "max_connections=200"]
+          args: ["-c", "max_connections=200", "-c", "ssl=on", "-c", "ssl_cert_file=/pg-tls/tls.crt", "-c", "ssl_key_file=/pg-tls/tls.key"]
           ports:
             - name: postgres
               containerPort: 5432
@@ -51,6 +63,9 @@ spec:
           volumeMounts:
             - name: timescaledb-data
               mountPath: /var/lib/postgresql/data
+            - name: pg-tls
+              mountPath: /pg-tls
+              readOnly: true
           readinessProbe:
             exec:
               command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d telemetry"]
@@ -65,3 +80,9 @@ spec:
         - name: timescaledb-data
           persistentVolumeClaim:
             claimName: timescaledb-data
+        - name: tls
+          secret:
+            secretName: timescaledb-tls
+        - name: pg-tls
+          emptyDir:
+            medium: Memory

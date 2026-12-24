@@ -7,6 +7,7 @@ spec:
     app: valhalla
   ports:
     - protocol: TCP
+      name: http
       port: 8002
       targetPort: 8002
   type: ClusterIP

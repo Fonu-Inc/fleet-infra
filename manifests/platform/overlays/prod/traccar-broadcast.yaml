@@ -18,4 +18,4 @@
   value: TRACCAR_BROADCAST_ADDRESS
 - op: replace
   path: /spec/template/spec/initContainers/0/env/3/value
-  value: redis://:$(REDIS_PASSWORD)@redis:6379
+  value: rediss://:$(REDIS_PASSWORD)@redis:6380
