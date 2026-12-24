@@ -26,8 +26,8 @@ spec:
           image: ghcr.io/fonu-inc/truckmoov-fleet
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 3002
-              name: http
+            - containerPort: 8443
+              name: https
           envFrom:
             - configMapRef:
                 name: truckmoov-fleet-config
@@ -37,14 +37,16 @@ spec:
           startupProbe:
             httpGet:
               path: /fleet/health
-              port: http
+              port: https
+              scheme: HTTPS
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /fleet/health/ready
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 3
@@ -52,7 +54,8 @@ spec:
           livenessProbe:
             httpGet:
               path: /fleet/health
-              port: http
+              port: https
+              scheme: HTTPS
             initialDelaySeconds: 20
             periodSeconds: 20
             timeoutSeconds: 3
