@@ -29,6 +29,8 @@ spec:
               value: https://notification-service:8443
             - name: DOC_EXTRACTOR_URL
               value: https://doc-extractor-service:8443
+            - name: VALHALLA_URL
+              value: https://valhalla:8443
           volumeMounts:
             - name: tls
               mountPath: /tls
