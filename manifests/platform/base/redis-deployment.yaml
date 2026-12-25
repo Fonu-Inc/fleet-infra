@@ -33,7 +33,6 @@ spec:
               drop:
                 - ALL
           ports:
-            - containerPort: 6379
             - containerPort: 6380
           args:
             - redis-server
@@ -41,6 +40,8 @@ spec:
             - "yes"
             - --requirepass
             - $(REDIS_PASSWORD)
+            - --port
+            - "0"
             - --tls-port
             - "6380"
             - --tls-cert-file
@@ -75,12 +76,12 @@ spec:
               readOnly: true
           readinessProbe:
             tcpSocket:
-              port: 6379
+              port: 6380
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             tcpSocket:
-              port: 6379
+              port: 6380
             initialDelaySeconds: 10
             periodSeconds: 20
       volumes:

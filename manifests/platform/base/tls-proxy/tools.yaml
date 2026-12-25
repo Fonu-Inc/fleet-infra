@@ -20,16 +20,6 @@ spec:
           secret:
             secretName: valhalla-tls
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: valhalla
-spec:
-  ports:
-    - name: https
-      port: 8443
-      targetPort: 8443
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -51,16 +41,6 @@ spec:
           secret:
             secretName: maps-tls
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: maps
-spec:
-  ports:
-    - name: https
-      port: 8443
-      targetPort: 8443
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -81,13 +61,3 @@ spec:
         - name: tls
           secret:
             secretName: traccar-tls
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: traccar
-spec:
-  ports:
-    - name: https
-      port: 8443
-      targetPort: 8443

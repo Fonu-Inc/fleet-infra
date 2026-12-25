@@ -40,8 +40,6 @@ spec:
   ingress:
     - ports:
         - protocol: TCP
-          port: 3006
-        - protocol: TCP
           port: 8443
 ---
 apiVersion: networking.k8s.io/v1
@@ -76,8 +74,6 @@ spec:
             matchLabels:
               app.kubernetes.io/name: realtime-service
       ports:
-        - protocol: TCP
-          port: 3001
         - protocol: TCP
           port: 8443
 ---
@@ -114,8 +110,6 @@ spec:
               app.kubernetes.io/name: realtime-service
       ports:
         - protocol: TCP
-          port: 3002
-        - protocol: TCP
           port: 8443
 ---
 apiVersion: networking.k8s.io/v1
@@ -144,8 +138,6 @@ spec:
             matchLabels:
               app.kubernetes.io/name: dispatch-service
       ports:
-        - protocol: TCP
-          port: 3003
         - protocol: TCP
           port: 8443
 ---
@@ -177,8 +169,6 @@ spec:
               app: traccar
       ports:
         - protocol: TCP
-          port: 3004
-        - protocol: TCP
           port: 8443
 ---
 apiVersion: networking.k8s.io/v1
@@ -204,8 +194,6 @@ spec:
             matchLabels:
               app.kubernetes.io/name: notification-service
       ports:
-        - protocol: TCP
-          port: 3005
         - protocol: TCP
           port: 8443
 ---
@@ -251,8 +239,6 @@ spec:
               app: maps-predraw
       ports:
         - protocol: TCP
-          port: 8080
-        - protocol: TCP
           port: 8443
 ---
 apiVersion: networking.k8s.io/v1
@@ -295,8 +281,6 @@ spec:
             matchLabels:
               app: traccar-access
       ports:
-        - protocol: TCP
-          port: 8082
         - protocol: TCP
           port: 8443
     - ports:
@@ -381,8 +365,6 @@ spec:
               app: traccar
       ports:
         - protocol: TCP
-          port: 6379
-        - protocol: TCP
           port: 6380
 ---
 apiVersion: networking.k8s.io/v1
@@ -403,16 +385,12 @@ spec:
               app: redis
       ports:
         - protocol: TCP
-          port: 6379
-        - protocol: TCP
           port: 6380
     - from:
         - podSelector:
             matchLabels:
               app: redis-node
       ports:
-        - protocol: TCP
-          port: 6379
         - protocol: TCP
           port: 6380
         - protocol: TCP
@@ -465,8 +443,6 @@ spec:
               app.kubernetes.io/name: tracking-service
       ports:
         - protocol: TCP
-          port: 8002
-        - protocol: TCP
           port: 8443
 ---
 apiVersion: networking.k8s.io/v1
@@ -486,8 +462,6 @@ spec:
             matchLabels:
               app.kubernetes.io/name: dispatch-service
       ports:
-        - protocol: TCP
-          port: 50051
         - protocol: TCP
           port: 8443
 ---
