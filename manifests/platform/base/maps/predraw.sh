@@ -28,9 +28,10 @@ list=$1
   drawn=0 kept=0 failed=0
   while read -r tile; do
     if [ "$(date +%s)" -ge "$stop" ]; then echo "out of time, the rest waits for the next run"; break; fi
-    if ! headers=$(wget -S -T 60 -O /dev/null "$base/$tile" 2>&1); then
-      failed=$((failed + 1)); sleep 1
-    elif echo "$headers" | grep -q "X-Cache-Status: HIT"; then
+    # Tried again before it counts as failed: one dropped request in thousands is normal on a busy server.
+    if ! headers=$(curl -fsS -m 60 --retry 3 --retry-delay 2 --retry-all-errors -D - -o /dev/null -w 'took %{time_total}s, answer %{http_code}' "$base/$tile" 2>/dev/null); then
+      failed=$((failed + 1)); echo "a tile failed: $(echo "$headers" | tail -1)"
+    elif echo "$headers" | grep -qi "X-Cache-Status: HIT"; then
       kept=$((kept + 1))
     else
       drawn=$((drawn + 1)); sleep "${PAUSE:-0.3}"
