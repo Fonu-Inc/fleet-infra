@@ -44,6 +44,8 @@ spec:
             - -c
             - ssl=on
             - -c
+            - hba_file=/etc/postgres-hba/pg_hba.conf
+            - -c
             - ssl_cert_file=/tls/tls.crt
             - -c
             - ssl_key_file=/tls/tls.key
@@ -96,6 +98,9 @@ spec:
             - name: tls
               mountPath: /tls
               readOnly: true
+            - name: postgres-hba
+              mountPath: /etc/postgres-hba
+              readOnly: true
             - name: shm
               mountPath: /dev/shm
             - name: no-init-scripts
@@ -109,6 +114,9 @@ spec:
           secret:
             secretName: appdb-tls
             defaultMode: 0440
+        - name: postgres-hba
+          configMap:
+            name: postgres-hba
         - name: shm
           emptyDir:
             medium: Memory

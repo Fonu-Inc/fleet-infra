@@ -67,6 +67,11 @@ configMapGenerator:
       - nginx.conf=maps/nginx.conf
       - predraw.sh=maps/predraw.sh
       - predraw-tiles.sql=maps/predraw-tiles.sql
+  - name: postgres-hba
+    options:
+      disableNameSuffixHash: true
+    files:
+      - pg_hba.conf=postgres-hba/pg_hba.conf
   - name: tls-proxy
     options:
       disableNameSuffixHash: true
