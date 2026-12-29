@@ -14,7 +14,7 @@ spec:
   template:
     metadata:
       annotations:
-        truckmoov.com/nats-config-revision: internal-tls-v2
+        truckmoov.com/nats-config-revision: device-order-stock-v1
       labels:
         app: nats
     spec:
