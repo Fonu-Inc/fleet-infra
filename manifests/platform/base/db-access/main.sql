@@ -85,9 +85,9 @@ SELECT pg_temp.tm_own(:'notification_user', t) FROM unnest(ARRAY[
 SELECT pg_temp.tm_grant('SELECT', 'fleet_devices', :'auth_user');
 SELECT pg_temp.tm_grant('SELECT', 'fleet_drivers', :'auth_user');
 SELECT pg_temp.tm_grant('SELECT', 'fleet_vehicles', :'auth_user');
--- Stock import creates unassigned inventory; stock offers hold, release and assign the units.
+-- Stock import creates unassigned inventory; stock offers and device orders hold, release and assign the units.
 SELECT pg_temp.tm_grant(
-  'INSERT (id, imei, manufacturer, model, firmware_version, tenant_id, status, lifecycle_status), UPDATE (tenant_id, hold_cause, held_at, assigned_at, updated_at, status, lifecycle_status)',
+  'INSERT (id, imei, manufacturer, model, firmware_version, tenant_id, status, lifecycle_status), UPDATE (tenant_id, hold_cause, held_at, hold_reason, assigned_at, updated_at, status, lifecycle_status)',
   'fleet_devices', :'auth_user');
 -- Admin portal reviews and advances tenant device setup requests.
 SELECT pg_temp.tm_grant('SELECT, UPDATE', 'fleet_device_setup_requests', :'auth_user');
